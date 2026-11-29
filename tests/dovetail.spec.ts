@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { collectConsole, fill, open, settle } from "./lib/camcraft";
+import { collectConsole, fill, open, settle, shift } from "./lib/camcraft";
 import { dovetail, newTool } from "./lib/coords";
 import { chooseBallNose, chooseDovetail, openNewTool, scrollProps } from "./lib/flows";
 import { crop, same } from "./lib/pixels";
@@ -15,13 +15,14 @@ import { crop, same } from "./lib/pixels";
 // differs between builds (main has a Left-hand cutter row the PR's base lacks).
 
 test("dovetail cutter has a working corner radius (Camcraft#4004)", async ({ page, baseURL }) => {
-  // Open on main until PR #4009 merges: an expected failure there keeps the suite green,
-  // and Playwright flags it as soon as main passes, which is the cue to delete this line.
-  test.fail(/\/main\/?$/.test(baseURL ?? ""), "Camcraft#4004 is open on main (fixed by PR #4009)");
+  // Open on main and in releases up to v0.28.0 until PR #4009 merges: an expected failure
+  // there keeps the suite green, and Playwright flags it as soon as one passes, which is
+  // the cue to narrow or delete this line.
+  test.fail(/\/(main|v0\.2[0-8]\.\d+)\/?$/.test(baseURL ?? ""), "Camcraft#4004 is open on main and v0.28.0 (fixed by PR #4009)");
   const con = collectConsole(page);
   await open(page);
   await openNewTool(page);
-  const grab = async (rects: typeof newTool.labelRows) => { const out = []; for (const r of rects) out.push(await crop(page, r)); return out; };
+  const grab = async (rects: typeof newTool.labelRows) => { const out = []; for (const r of rects) out.push(await crop(page, shift(r))); return out; };
   const emLabels = await grab(newTool.labelRows), emValues = await grab(newTool.valueRows);
   await chooseBallNose(page);
   const bnLabels = await grab(newTool.labelRows), bnValues = await grab(newTool.valueRows);
@@ -36,7 +37,7 @@ test("dovetail cutter has a working corner radius (Camcraft#4004)", async ({ pag
   await test.info().attach("dovetail-form.png", { body: await page.screenshot(), contentType: "image/png" });
   expect(row, "the Dovetail form has no Corner radius field").toBeGreaterThanOrEqual(0);
   const corner = { x: newTool.valueX, y: newTool.rowY[row] };
-  const cornerField = newTool.valueRows[row];
+  const cornerField = shift(newTool.valueRows[row]);
   expect(corner.y, "Corner radius isn't on the row coords.dovetail expects").toBe(dovetail.cornerRadius.y);
 
   // 19.05 mm, 60 deg, flutes 9.525, shank 8 (the issue's cutter)
@@ -47,7 +48,7 @@ test("dovetail cutter has a working corner radius (Camcraft#4004)", async ({ pag
   await page.keyboard.press("Escape");
   const field0 = await crop(page, cornerField);
   await scrollProps(page, "bottom");
-  const drawing0 = await crop(page, newTool.drawingAtBottom);
+  const drawing0 = await crop(page, shift(newTool.drawingAtBottom));
   await scrollProps(page, "top");
 
   await fill(page, corner, "1.0");
@@ -65,8 +66,8 @@ test("dovetail cutter has a working corner radius (Camcraft#4004)", async ({ pag
   expect(same(await crop(page, cornerField), field1, 4), "Corner radius lost its value").toBe(true);
 
   await scrollProps(page, "bottom");
-  const drawing1 = await crop(page, newTool.drawingAtBottom);
-  await test.info().attach("drawing-r1.png", { body: await page.screenshot({ clip: newTool.drawingAtBottom }), contentType: "image/png" });
+  const drawing1 = await crop(page, shift(newTool.drawingAtBottom));
+  await test.info().attach("drawing-r1.png", { body: await page.screenshot({ clip: shift(newTool.drawingAtBottom) }), contentType: "image/png" });
   expect(same(drawing1, drawing0), "cutter drawing didn't change with the corner radius").toBe(false);
 
   expect(con.errors).toEqual([]);

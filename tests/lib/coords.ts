@@ -1,7 +1,13 @@
 // Screen coordinates (CSS px, 1440x900 viewport) for CamCraft's egui UI.
 // egui paints everything on one <canvas>, so these are the only handles we have.
-// Found by hand with the Playwright MCP against out/main (CamCraft 763a1db).
+// Found by hand with the Playwright MCP against out/main (CamCraft 763a1db);
+// the tool library re-found against v0.28.0 (2c0413a) and main (32850549e).
 // When the layout moves, re-find them with the MCP and change them here only.
+// They are in the v0.28.0 layout. Builds with the menu bar above the ribbon (main after
+// 0.28) draw the ribbon and the docked panes 24 px lower: open() measures that from the
+// Browser pane tab and at()/shift() in camcraft.ts add it, so don't add it here. Floating
+// windows and the bottom of a pane keep their place (`fixedOnScreen`); the 3D scene moves by
+// half (`inViewport`).
 export type XY = { x: number; y: number };
 
 export const ribbon = {
@@ -19,18 +25,18 @@ export const twoDMenu = { contour: { x: 534, y: 90 } };
 // Properties pane with Stock selected
 export const stock = { fitToModels: { x: 1342, y: 641 } };
 
-// Tool library window
+// Tool library window (0.28 layout: Document / My library / Catalog and the filter in one row)
 export const toolLibrary = {
-  close: { x: 1083, y: 152 },
-  newTool: { x: 51, y: 215 },
-  documentTab: { x: 48, y: 266 },
-  catalogTab: { x: 116, y: 266 },
-  nameFilter: { x: 550, y: 344 },
-  firstRowAdd: { x: 402, y: 366 }, // Catalog, filtered to one tool
-  firstRowEdit: { x: 840, y: 393 }, // Document, filtered to one tool
+  close: { x: 1085, y: 152 },
+  newTool: { x: 749, y: 182 }, // main after 0.28 (v0.28.0 has it at x 915: no "Convert to components..." button)
+  documentTab: { x: 52, y: 182 },
+  catalogTab: { x: 191, y: 182 },
+  nameFilter: { x: 547, y: 182 },
+  firstRowAdd: { x: 874, y: 255 }, // Catalog, filtered to one tool
+  firstRowEdit: { x: 360, y: 261 }, // Document, filtered to one tool: a row click opens the editor
   // tool editor
-  fluteLength: { x: 700, y: 353 },
-  apply: { x: 227, y: 691 },
+  fluteLength: { x: 695, y: 325 },
+  apply: { x: 1068, y: 749 },
 };
 
 // Properties pane: "New tool" form (opened by toolLibrary.newTool), scrolled to the top
@@ -75,4 +81,17 @@ export const firstPart = { bottomFrontEdge: { x: 722, y: 537 } };
 export const postDialog = { close: { x: 458, y: 33 } };
 
 // Screenshot region below the ribbon (the ribbon shows the build's version and date).
-export const shotClip = { x: 0, y: 90, width: 1440, height: 810 };
+// 786 tall so it still fits the 900 px viewport when a build's menu bar shifts it down 24.
+export const shotClip = { x: 0, y: 90, width: 1440, height: 786 };
+
+// Points a menu bar doesn't move (see shift() in camcraft.ts): those inside floating windows,
+// and those held to the bottom of a pane, whose bottom edge stays where it was.
+export const fixedOnScreen: ReadonlySet<object> = new Set<object>([
+  ...Object.values(toolLibrary),
+  ...Object.values(postDialog),
+  contour.generate, // the operation's button row sits at the pane's bottom
+  newTool.drawingAtBottom, // read with the pane scrolled to its end
+]);
+// Points on the 3D scene. The viewport loses the menu bar's height and the camera keeps the
+// scene centred in it, so these move down by half the offset (main: +12, measured at the edge).
+export const inViewport: ReadonlySet<object> = new Set<object>(Object.values(firstPart));

@@ -1,7 +1,7 @@
 import { test, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { at, fill, importModel, open, settle } from "./lib/camcraft";
+import { at, fill, importModel, open, settle, shift } from "./lib/camcraft";
 import { contour, firstPart, ribbon, stock, toolLibrary, twoDMenu, type XY } from "./lib/coords";
 import { CONTOUR_TOOL } from "./lib/flows";
 
@@ -81,14 +81,16 @@ async function titleCard(page: Page, title: string, sub: string, ms = 3_000) {
 
 /** Glide the cursor to p, pause so the viewer sees where, then click. */
 async function go(page: Page, p: XY, opts: { shift?: boolean; pause?: number } = {}) {
-  await page.mouse.move(p.x, p.y, { steps: 30 });
+  const s = shift(p);
+  await page.mouse.move(s.x, s.y, { steps: 30 });
   await page.waitForTimeout(opts.pause ?? 450);
   await at(page, p, opts);
   await page.waitForTimeout(500);
 }
 
 async function typeInto(page: Page, p: XY, text: string) {
-  await page.mouse.move(p.x, p.y, { steps: 30 });
+  const s = shift(p);
+  await page.mouse.move(s.x, s.y, { steps: 30 });
   await page.waitForTimeout(400);
   await at(page, p);
   await page.keyboard.press("Control+A");
@@ -107,7 +109,8 @@ test("help movie: how to make a contour toolpath", async ({ page }) => {
 
   await step(page, 1, N, "Import the part");
   await caption(page, "Click <b>Model</b> and pick your STL, STEP or OBJ file", "Here: a 100 × 60 × 15 mm plate");
-  await page.mouse.move(ribbon.model.x, ribbon.model.y, { steps: 30 });
+  const m = shift(ribbon.model);
+  await page.mouse.move(m.x, m.y, { steps: 30 });
   await page.waitForTimeout(400);
   await importModel(page, "first-part.obj");
   await caption(page, "The part appears in the viewport and under MODELS", "", 2_200);
@@ -123,11 +126,12 @@ test("help movie: how to make a contour toolpath", async ({ page }) => {
   await caption(page, "Open <b>Tools</b> and find a 6 mm flat end mill in the catalog", "", 1_800);
   await go(page, ribbon.tools);
   await go(page, toolLibrary.catalogTab);
-  await caption(page, "Type in the <b>Name filter</b> to narrow the list", "", 1_200);
+  await caption(page, "Type in the <b>filter</b> to narrow the list", "It matches the name, the diameter or the part number", 1_800);
   await typeInto(page, toolLibrary.nameFilter, "EM-0600");
   await caption(page, "Click <b>Add</b>: it becomes tool T1 in this document", "", 1_400);
   await go(page, toolLibrary.firstRowAdd);
   await caption(page, "Its flutes are 15 mm long, but this cut goes 17 mm deep", "Above the flutes the wider shank would rub the wall, so Post would refuse", 3_200);
+  await caption(page, "Open <b>Document</b> and click the tool's row to edit it", "", 1_400);
   await go(page, toolLibrary.documentTab);
   await go(page, toolLibrary.firstRowEdit);
   await caption(page, `Set <b>Flute length</b> to ${CONTOUR_TOOL.flute} mm and <b>Apply</b>`, "A long-flute 6 mm end mill", 1_400);

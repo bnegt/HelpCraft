@@ -1,7 +1,7 @@
 // UI flows shared by the specs and by the before/after capture (compare.spec.ts).
 // `shot(name)` is called at each step: an assertion in the specs, a saved PNG in capture.
 import type { Page } from "@playwright/test";
-import { at, fill, importModel, open, settle } from "./camcraft";
+import { at, fill, importModel, open, settle, shift } from "./camcraft";
 import { contour, dovetail, firstPart, newTool, ribbon, stock, toolLibrary, twoDMenu } from "./coords";
 
 export type Shot = (name: string) => Promise<void>;
@@ -63,7 +63,8 @@ export async function chooseBallNose(page: Page) {
 /** Pick Dovetail cutter in the New tool form's Type combo (bottom of a scrolled list). */
 export async function chooseDovetail(page: Page) {
   await at(page, newTool.type);
-  await page.mouse.move(newTool.typeList.x, newTool.typeList.y);
+  const l = shift(newTool.typeList);
+  await page.mouse.move(l.x, l.y);
   await page.mouse.wheel(0, 2000);
   await settle(page);
   await at(page, newTool.typeDovetailAtBottom);
@@ -71,7 +72,8 @@ export async function chooseDovetail(page: Page) {
 
 /** Scroll the Properties pane to the top (fields) or the bottom (cutter drawing). */
 export async function scrollProps(page: Page, where: "top" | "bottom") {
-  await page.mouse.move(newTool.paneScroll.x, newTool.paneScroll.y);
+  const s = shift(newTool.paneScroll);
+  await page.mouse.move(s.x, s.y);
   await page.mouse.wheel(0, where === "top" ? -3000 : 3000);
   await settle(page);
 }

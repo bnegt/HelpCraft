@@ -63,6 +63,12 @@ gives screen points for planes and sketch points (`ui.at`, `ui.sketchToScreen`) 
 sketch and bodies. The manus uses it only to find and check; every action is a real click or keystroke.
 
 Coordinates for CamCraft live only in `tests/lib/coords.ts` (helpers in `tests/lib/camcraft.ts`, flows in `tests/lib/flows.ts`).
+They are written in the v0.28.0 layout. Builds after 0.28 add a menu bar above the ribbon, so `open()` finds the
+Browser pane tab (`tests/fixtures/browser-tab.png`) and `shift()` moves each point by what it measured: the ribbon
+and pane contents by the full 24 px, the 3D scene by half (the viewport keeps it centred), and floating windows and
+pane-bottom buttons not at all (`fixedOnScreen` / `inViewport` in `coords.ts`). Baselines and `toolLibrary.newTool`
+follow main; on v0.28.0 the flows still run and manus 1b passes, but the screenshots differ and dovetail misses
+"New tool…" (x 915 there).
 
 ### When CamCraft's layout moves
 
@@ -79,6 +85,8 @@ Coordinates for CamCraft live only in `tests/lib/coords.ts` (helpers in `tests/l
 3. **Re-run calibrate** and check the shots, then the specs.
 4. **Refresh baselines** only once the flow is right again, and look at what changed before committing:
    `docker compose run --rm test npx playwright test --update-snapshots`, then `git diff --stat tests/*-snapshots`.
+   Baselines carry the Playwright project in their name (`NN-camcraft-linux.png`); a file without it is never
+   compared, and a run that says "A snapshot doesn't exist ..., writing actual" checked nothing (#14).
 The MCP container sees `tests/fixtures/` at `/tmp/.playwright-mcp/fixtures/` (its only allowed upload
 root besides the project path), and saves downloads such as `program.nc` in `/tmp/.playwright-mcp/`.
 
