@@ -79,6 +79,8 @@ Coordinates for CamCraft live only in `tests/lib/coords.ts` (helpers in `tests/l
 3. **Re-run calibrate** and check the shots, then the specs.
 4. **Refresh baselines** only once the flow is right again, and look at what changed before committing:
    `docker compose run --rm test npx playwright test --update-snapshots`, then `git diff --stat tests/*-snapshots`.
+   Baselines carry the Playwright project in their name (`NN-camcraft-linux.png`); a file without it is never
+   compared, and a run that says "A snapshot doesn't exist ..., writing actual" checked nothing (#14).
 The MCP container sees `tests/fixtures/` at `/tmp/.playwright-mcp/fixtures/` (its only allowed upload
 root besides the project path), and saves downloads such as `program.nc` in `/tmp/.playwright-mcp/`.
 

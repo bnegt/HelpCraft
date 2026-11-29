@@ -15,9 +15,10 @@ import { crop, same } from "./lib/pixels";
 // differs between builds (main has a Left-hand cutter row the PR's base lacks).
 
 test("dovetail cutter has a working corner radius (Camcraft#4004)", async ({ page, baseURL }) => {
-  // Open on main until PR #4009 merges: an expected failure there keeps the suite green,
-  // and Playwright flags it as soon as main passes, which is the cue to delete this line.
-  test.fail(/\/main\/?$/.test(baseURL ?? ""), "Camcraft#4004 is open on main (fixed by PR #4009)");
+  // Open on main and in releases up to v0.28.0 until PR #4009 merges: an expected failure
+  // there keeps the suite green, and Playwright flags it as soon as one passes, which is
+  // the cue to narrow or delete this line.
+  test.fail(/\/(main|v0\.2[0-8]\.\d+)\/?$/.test(baseURL ?? ""), "Camcraft#4004 is open on main and v0.28.0 (fixed by PR #4009)");
   const con = collectConsole(page);
   await open(page);
   await openNewTool(page);

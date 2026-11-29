@@ -123,11 +123,12 @@ test("help movie: how to make a contour toolpath", async ({ page }) => {
   await caption(page, "Open <b>Tools</b> and find a 6 mm flat end mill in the catalog", "", 1_800);
   await go(page, ribbon.tools);
   await go(page, toolLibrary.catalogTab);
-  await caption(page, "Type in the <b>Name filter</b> to narrow the list", "", 1_200);
+  await caption(page, "Type in the <b>filter</b> to narrow the list", "It matches the name, the diameter or the part number", "", 1_200);
   await typeInto(page, toolLibrary.nameFilter, "EM-0600");
   await caption(page, "Click <b>Add</b>: it becomes tool T1 in this document", "", 1_400);
   await go(page, toolLibrary.firstRowAdd);
   await caption(page, "Its flutes are 15 mm long, but this cut goes 17 mm deep", "Above the flutes the wider shank would rub the wall, so Post would refuse", 3_200);
+  await caption(page, "Open <b>Document</b> and click the tool's row to edit it", "", 1_400);
   await go(page, toolLibrary.documentTab);
   await go(page, toolLibrary.firstRowEdit);
   await caption(page, `Set <b>Flute length</b> to ${CONTOUR_TOOL.flute} mm and <b>Apply</b>`, "A long-flute 6 mm end mill", 1_400);
