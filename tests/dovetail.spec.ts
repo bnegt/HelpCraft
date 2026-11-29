@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { collectConsole, fill, open, settle } from "./lib/camcraft";
+import { collectConsole, fill, open, settle, shift } from "./lib/camcraft";
 import { dovetail, newTool } from "./lib/coords";
 import { chooseBallNose, chooseDovetail, openNewTool, scrollProps } from "./lib/flows";
 import { crop, same } from "./lib/pixels";
@@ -22,7 +22,7 @@ test("dovetail cutter has a working corner radius (Camcraft#4004)", async ({ pag
   const con = collectConsole(page);
   await open(page);
   await openNewTool(page);
-  const grab = async (rects: typeof newTool.labelRows) => { const out = []; for (const r of rects) out.push(await crop(page, r)); return out; };
+  const grab = async (rects: typeof newTool.labelRows) => { const out = []; for (const r of rects) out.push(await crop(page, shift(r))); return out; };
   const emLabels = await grab(newTool.labelRows), emValues = await grab(newTool.valueRows);
   await chooseBallNose(page);
   const bnLabels = await grab(newTool.labelRows), bnValues = await grab(newTool.valueRows);
@@ -37,7 +37,7 @@ test("dovetail cutter has a working corner radius (Camcraft#4004)", async ({ pag
   await test.info().attach("dovetail-form.png", { body: await page.screenshot(), contentType: "image/png" });
   expect(row, "the Dovetail form has no Corner radius field").toBeGreaterThanOrEqual(0);
   const corner = { x: newTool.valueX, y: newTool.rowY[row] };
-  const cornerField = newTool.valueRows[row];
+  const cornerField = shift(newTool.valueRows[row]);
   expect(corner.y, "Corner radius isn't on the row coords.dovetail expects").toBe(dovetail.cornerRadius.y);
 
   // 19.05 mm, 60 deg, flutes 9.525, shank 8 (the issue's cutter)
@@ -48,7 +48,7 @@ test("dovetail cutter has a working corner radius (Camcraft#4004)", async ({ pag
   await page.keyboard.press("Escape");
   const field0 = await crop(page, cornerField);
   await scrollProps(page, "bottom");
-  const drawing0 = await crop(page, newTool.drawingAtBottom);
+  const drawing0 = await crop(page, shift(newTool.drawingAtBottom));
   await scrollProps(page, "top");
 
   await fill(page, corner, "1.0");
@@ -66,8 +66,8 @@ test("dovetail cutter has a working corner radius (Camcraft#4004)", async ({ pag
   expect(same(await crop(page, cornerField), field1, 4), "Corner radius lost its value").toBe(true);
 
   await scrollProps(page, "bottom");
-  const drawing1 = await crop(page, newTool.drawingAtBottom);
-  await test.info().attach("drawing-r1.png", { body: await page.screenshot({ clip: newTool.drawingAtBottom }), contentType: "image/png" });
+  const drawing1 = await crop(page, shift(newTool.drawingAtBottom));
+  await test.info().attach("drawing-r1.png", { body: await page.screenshot({ clip: shift(newTool.drawingAtBottom) }), contentType: "image/png" });
   expect(same(drawing1, drawing0), "cutter drawing didn't change with the corner radius").toBe(false);
 
   expect(con.errors).toEqual([]);

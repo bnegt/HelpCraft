@@ -1,7 +1,7 @@
 import { test } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { settle } from "./lib/camcraft";
+import { settle, shift } from "./lib/camcraft";
 import { shotClip } from "./lib/coords";
 import { contourFlow, dovetailFlow, type Shot } from "./lib/flows";
 
@@ -14,7 +14,7 @@ function saver(page: import("@playwright/test").Page): Shot {
   return async (name) => {
     await settle(page);
     fs.mkdirSync(dir!, { recursive: true });
-    await page.screenshot({ path: path.join(dir!, `${name}.png`), clip: shotClip });
+    await page.screenshot({ path: path.join(dir!, `${name}.png`), clip: shift(shotClip) });
   };
 }
 

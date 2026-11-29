@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { at, collectConsole, FIXTURES, settle } from "./lib/camcraft";
+import { at, collectConsole, FIXTURES, settle, shift } from "./lib/camcraft";
 import { postDialog, ribbon, shotClip } from "./lib/coords";
 import { CONTOUR_TOOL, contourFlow } from "./lib/flows";
 import { objBounds, parseMoves } from "./lib/gcode";
@@ -12,7 +12,7 @@ import { objBounds, parseMoves } from "./lib/gcode";
 
 async function snap(page: Page, name: string) {
   await settle(page);
-  await expect(page).toHaveScreenshot(`${name}.png`, { clip: shotClip, maxDiffPixelRatio: 0.0005 });
+  await expect(page).toHaveScreenshot(`${name}.png`, { clip: shift(shotClip), maxDiffPixelRatio: 0.0005 });
 }
 
 test("manus 1: contour toolpath around an imported part", async ({ page }) => {

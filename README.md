@@ -63,6 +63,12 @@ gives screen points for planes and sketch points (`ui.at`, `ui.sketchToScreen`) 
 sketch and bodies. The manus uses it only to find and check; every action is a real click or keystroke.
 
 Coordinates for CamCraft live only in `tests/lib/coords.ts` (helpers in `tests/lib/camcraft.ts`, flows in `tests/lib/flows.ts`).
+They are written in the v0.28.0 layout. Builds after 0.28 add a menu bar above the ribbon, so `open()` finds the
+Browser pane tab (`tests/fixtures/browser-tab.png`) and `shift()` moves each point by what it measured: the ribbon
+and pane contents by the full 24 px, the 3D scene by half (the viewport keeps it centred), and floating windows and
+pane-bottom buttons not at all (`fixedOnScreen` / `inViewport` in `coords.ts`). Baselines and `toolLibrary.newTool`
+follow main; on v0.28.0 the flows still run and manus 1b passes, but the screenshots differ and dovetail misses
+"New tool…" (x 915 there).
 
 ### When CamCraft's layout moves
 
