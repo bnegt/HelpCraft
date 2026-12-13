@@ -457,8 +457,8 @@ def make_thumb(mp4: Path, meta: dict) -> Path:
 def set_thumb(yt, mp4: Path, vid: str):
     from googleapiclient.http import MediaFileUpload
     t = thumb_path(mp4)
-    if not t.exists():
-        return
+    if not t.exists():  # a movie uploaded for the first time: make its thumbnail now
+        t = make_thumb(mp4, read_help(help_file(mp4)))
     try:
         yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(t), mimetype="image/jpeg")).execute()
         print(f"{mp4.stem}: set the thumbnail {t.name}")
