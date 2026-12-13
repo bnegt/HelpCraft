@@ -63,6 +63,7 @@ export class Movie {
         #hc-pop dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 12px}
         #hc-pop dt{font-weight:700;color:#fff;white-space:nowrap}
         #hc-pop dd{margin:0;color:#b8c4d6}
+        #hc-pop dd i{font-style:normal;color:#ffcc00}
         #hc-pop p{margin:8px 0 0;font-size:13px;color:#8fa0b6}
         .hc-card{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;
           justify-content:center;background:${BG};color:#fff;font:700 44px system-ui;pointer-events:none}
@@ -162,16 +163,17 @@ export class Movie {
    * `rows` are [term, explanation]; `where` is the popup's top-left corner (default: the right half of
    * the viewport, clear of the ribbon and the Properties pane). Stays `ms`, then goes away.
    */
-  async popup(heading: string, rows: [string, string][], opts: { note?: string; where?: XY; ms?: number } = {}) {
+  async popup(heading: string, rows: [string, string][], opts: { note?: string; where?: XY; ms?: number; width?: number } = {}) {
     const where = opts.where ?? { x: 660, y: 200 };
-    await this.page.evaluate(({ heading, rows, note, where }) => {
+    await this.page.evaluate(({ heading, rows, note, where, width }) => {
       document.getElementById("hc-pop")?.remove();
       const p = document.createElement("div");
       p.id = "hc-pop"; p.style.left = `${where.x}px`; p.style.top = `${where.y}px`;
+      if (width) p.style.width = `${width}px`;
       p.innerHTML = `<h4>${heading}</h4><dl>${rows.map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join("")}</dl>`
         + (note ? `<p>${note}</p>` : "");
       document.body.appendChild(p);
-    }, { heading, rows, note: opts.note ?? "", where });
+    }, { heading, rows, note: opts.note ?? "", where, width: opts.width ?? 0 });
     await this.page.waitForTimeout(opts.ms ?? 6_000);
     await this.page.evaluate(() => document.getElementById("hc-pop")?.remove());
   }

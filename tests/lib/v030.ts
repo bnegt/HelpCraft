@@ -92,17 +92,17 @@ async function type(page: Page, q: XY, text: string) {
 
 /**
  * The setup both 2D movies start from, done quickly (it runs behind the intro card): import
- * ops-plate.obj, fit the stock to it with no margin, add the five tools, open the 2D tab and
- * frame the plate.
+ * ops-plate.obj, fit the stock to it with `margin` mm (default none), add the five tools, open the
+ * 2D tab and frame the plate.
  */
-export async function setUp(page: Page) {
+export async function setUp(page: Page, margin = "0") {
   await click(page, tab.setup, 300);
   const chooser = page.waitForEvent("filechooser", { timeout: 10_000 });
   await page.mouse.click(ribbon.model.x, ribbon.model.y);
   await (await chooser).setFiles(path.join(FIXTURES, "ops-plate.obj"));
   await settle(page, 2_000);
   await click(page, ribbon.stock, 1_000);
-  await type(page, stock.fitMargin, "0");
+  await type(page, stock.fitMargin, margin);
   await click(page, stock.fitToModels, 1_000);
   await click(page, ribbon.tools, 1_200);
   await click(page, library.catalog);
