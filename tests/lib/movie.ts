@@ -18,16 +18,20 @@ import type { XY } from "./coords";
 // for many seconds, so the .json also gets `cut: [from, to]`, a stretch of that still card for the
 // mp4 step to drop.
 //
-// Logo: the intro card shows the CamCraft logo (fixtures/camcraft-logo.gif, 6 s, a cube milled into
-// a T) above its text. The page only shows its first frame (the poster): a gif played in the page
-// loses frames while the app is busy, and the video's clock drifts after a long setup. The mp4 step
-// plays the gif over the poster instead: it finds the frame where the card starts to fade and ends
-// the logo there. The .json carries the poster's place on screen as `logo`.
+// Logo: the intro card looks like the YouTube thumbnail: the CamCraft logo (6 s, a cube milled into a
+// T) large on the left, the CAMCRAFT tag, title and subtitle on the right, in Noto Sans (fixtures/fonts,
+// OFL) on the logo's own background colour. The page only shows the logo's first frame (the poster): a
+// video or gif played in the page loses frames while the app is busy, and the video's clock drifts after
+// a long setup. The mp4 step plays fixtures/camcraft-logo.mp4 over the poster instead: it finds the
+// frame where the card starts to fade and ends the logo there. The .json carries the poster's place on
+// screen as `logo`.
 
-const BG = "#0a0c10";
+const BG = "#16191f";
 const FIX = path.join(__dirname, "..", "fixtures");
 const LOGO_POSTER = fs.readFileSync(path.join(FIX, "camcraft-logo-poster.png")).toString("base64");
 const LOGO_MS = 6_000;
+const FONTS = ([["Black", 900], ["Bold", 700], ["SemiBold", 600]] as const)
+  .map(([name, weight]) => ({ weight, data: fs.readFileSync(path.join(FIX, "fonts", `NotoSans-${name}.ttf`)).toString("base64") }));
 
 export class Movie {
   private t0 = Date.now();
@@ -42,6 +46,14 @@ export class Movie {
 
   async install() {
     await this.page.evaluate((poster) => { (window as any).__hcPoster = `data:image/png;base64,${poster}`; }, LOGO_POSTER);
+    await this.page.evaluate(async (fonts) => {
+      for (const f of fonts) {
+        const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+        const face = new FontFace("HC Noto", bytes, { weight: String(f.weight) });
+        await face.load();
+        document.fonts.add(face);
+      }
+    }, FONTS);
     await this.page.evaluate((BG) => {
       const css = document.createElement("style");
       css.textContent = `
@@ -64,12 +76,18 @@ export class Movie {
         #hc-pop dt{font-weight:700;color:#fff;white-space:nowrap}
         #hc-pop dd{margin:0;color:#b8c4d6}
         #hc-pop p{margin:8px 0 0;font-size:13px;color:#8fa0b6}
-        .hc-card{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;
-          justify-content:center;background:${BG};color:#fff;font:700 44px system-ui;pointer-events:none}
-        .hc-card small{font:400 22px system-ui;color:#b8c4d6;margin-top:14px}
-        .hc-logo{width:400px;height:400px;margin:-40px 0 8px;
-          -webkit-mask-image:radial-gradient(circle closest-side,#000 72%,transparent 100%);
-          mask-image:radial-gradient(circle closest-side,#000 72%,transparent 100%)}
+        .hc-card{position:fixed;inset:0;z-index:40;display:flex;align-items:center;background:${BG};color:#fff;
+          font-family:"HC Noto",system-ui,sans-serif;pointer-events:none}
+        .hc-logo{width:780px;height:780px;margin-left:-60px;flex:none;
+          -webkit-mask-image:radial-gradient(circle closest-side,#000 70%,transparent 100%);
+          mask-image:radial-gradient(circle closest-side,#000 70%,transparent 100%)}
+        .hc-text{display:flex;flex-direction:column;align-items:flex-start;max-width:620px;margin-left:10px}
+        .hc-card.plain .hc-text{margin-left:220px;max-width:1000px}
+        .hc-tag{font-weight:700;font-size:34px;letter-spacing:.03em;color:#e8923a}
+        .hc-bar{width:100px;height:7px;background:#e8923a;margin:8px 0 26px}
+        .hc-title{font-weight:900;font-size:84px;line-height:1.04}
+        .hc-card.plain .hc-title{font-size:64px}
+        .hc-sub{font-weight:600;font-size:30px;line-height:1.3;color:#b2bece;margin-top:26px}
         .hc-card.fade-in{animation:hcin .25s ease-out}
         .hc-card.fade-out{animation:hcout .25s ease-in forwards}
         @keyframes hcin{from{opacity:0}to{opacity:1}}
@@ -93,7 +111,9 @@ export class Movie {
   private async card(title: string, sub: string, cls: string, logo = false) {
     await this.page.evaluate(async ({ title, sub, cls, logo }) => {
       const t = document.createElement("div");
-      t.className = `hc-card ${cls}`; t.innerHTML = `${title}<small>${sub}</small>`;
+      t.className = `hc-card ${cls}${logo ? "" : " plain"}`;
+      t.innerHTML = `<div class="hc-text"><div class="hc-tag">CAMCRAFT</div><div class="hc-bar"></div>`
+        + `<div class="hc-title">${title}</div><div class="hc-sub">${sub}</div></div>`;
       if (logo) {
         const img = document.createElement("img");
         img.className = "hc-logo"; img.src = (window as any).__hcPoster;

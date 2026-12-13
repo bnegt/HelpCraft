@@ -55,6 +55,7 @@ scripts/solidcraft-movie.sh                           # record the "make a squar
 |---|---|
 | `smoke.spec.ts` | status reaches `running`, WebGPU present, canvas not one flat colour, no panics |
 | `dovetail.spec.ts` | Camcraft#4004: a dovetail cutter has a Corner radius that keeps its value and changes the drawing. Fails on main (expected failure there via `test.fail`), passes on PR #4009. Finds the label by itself: the row that changes from End mill to Ball nose |
+| `intro-card.spec.ts` | not a test: only the intro and outro cards of the help movies (`tests/lib/movie.ts`), a quick look at their layout: `scripts/help-movie.sh v0.30.0 intro-card intro-card`. Runs only with `HELP_MOVIE=1` |
 | `help-contour.spec.ts` | not a test: a captioned how-to video of making a contour toolpath, with a drawn cursor; `scripts/help-movie.sh` writes `out/help/contour-path.webm` (and `.mp4` with ffmpeg on the host). Runs only with `HELP_MOVIE=1` |
 | `help-ops-2d-a.spec.ts`, `help-ops-2d-b.spec.ts` | not tests: the two "2D operations" help movies, seven operations each on `fixtures/ops-plate.obj` (made by `fixtures/gen_ops_plate.py`, one feature per operation), with a popup per operation: what it is for, what it is mainly used on, what it picks, which tool. The setup runs behind the intro card. Screen points for v0.30.0 in `lib/v030.ts`, not `coords.ts`. Runs only with `HELP_MOVIE=1` |
 | `compare.spec.ts`, `calibrate.spec.ts` | not tests: capture for `compare-pr.sh`, and calibration shots (below); skipped unless `CAPTURE_DIR` / `CALIBRATE` is set |
