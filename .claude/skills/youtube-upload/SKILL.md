@@ -100,9 +100,10 @@ uploaded it after the mp4's last commit); otherwise it counts as changed and the
 - Privacy: uploads are private unless `--privacy public` is given. Google may keep uploads from an
   unaudited API project private whatever is asked; on this project `--privacy public` worked
   (2026-12-13). Check `privacyStatus` after an upload.
-- Thumbnails: YouTube refuses custom thumbnails until the channel is phone-verified
-  (youtube.com/verify, signed in as CamCraft Tutorials). Until then `upload` prints that it was refused
-  and goes on; after verification run `upload` again for each movie to set them.
+- Thumbnails: YouTube refuses custom thumbnails on a channel that is not phone-verified. CamCraft
+  Tutorials was verified on 2026-12-13. If `upload` prints that a thumbnail was refused, the upload
+  itself went through: ask the user to verify at youtube.com/verify (as CamCraft Tutorials), then run
+  `upload` again for that movie to set it.
 - Quota: about six uploads a day (10,000 units; an upload costs about 1,600). Text updates and `link`
   are cheap. If the quota runs out, say which movies are left and upload them the next day.
 - Setup lives in `~/.config/helpcraft/`: `client_secret.json` (the OAuth client) and
