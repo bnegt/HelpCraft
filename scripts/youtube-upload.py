@@ -26,6 +26,11 @@ recording), so a movie carries its text: an mp4 with tags and no help file gets 
   .venv/bin/python scripts/youtube-upload.py auth             sign in once (opens a browser)
   .venv/bin/python scripts/youtube-upload.py status           every movie: no help file / new / changed / up to date
   .venv/bin/python scripts/youtube-upload.py upload docs/help/contour-path.mp4 [...]
+  .venv/bin/python scripts/youtube-upload.py thumb docs/help/contour-path.mp4
+      Make docs/help/<name>.thumb.jpg (1280x720): the logo mid-cut on the left, the movie's name on the
+      right. The name comes from the title: "CamCraft 2D Operations, Part 1: Face, ..." gives the
+      heading "2D Operations", a "Part 1" badge and "Face, ..." below. thumb_title and thumb_sub in
+      the help file override heading and line. `upload` sets the thumbnail when the .thumb.jpg exists.
   .venv/bin/python scripts/youtube-upload.py channel [--playlist "CamCraft help"]
                                                     the videos on the channel (or in a playlist), with length
   .venv/bin/python scripts/youtube-upload.py link docs/help/contour-path.mp4 VIDEO_ID [--current]
@@ -45,7 +50,9 @@ CONF = Path.home() / ".config" / "helpcraft"
 SECRET, TOKEN = CONF / "client_secret.json", CONF / "youtube-token.json"
 HELP = Path(__file__).resolve().parent.parent / "docs" / "help"
 SCOPES = ["https://www.googleapis.com/auth/youtube"]  # upload, playlists, and private/delete of the old one
-KEYS = ["title", "playlist", "video_id", "sha256", "uploaded", "previous"]
+KEYS = ["title", "thumb_title", "thumb_sub", "playlist", "video_id", "sha256", "uploaded", "previous"]
+FIX = HELP.parent.parent / "tests" / "fixtures"
+FONTS = Path("/usr/share/fonts/noto")
 
 
 # ---- the help file ----
@@ -221,6 +228,7 @@ def cmd_upload(a):
         if meta.get("playlist") and not any(pid == playlist_id(yt, meta["playlist"]) for pid, _ in places_of(yt, old)):
             add_to_playlist(yt, playlist_id(yt, meta["playlist"]), old)
         print(f"{name}: the movie is unchanged; updated its title and description at {url(old)}")
+        set_thumb(yt, mp4, old)
         return
 
     places = []
@@ -248,6 +256,7 @@ def cmd_upload(a):
         meta["previous"] = ", ".join(x for x in [old, meta.get("previous", "")] if x)
     write_help(hf, meta)
 
+    set_thumb(yt, mp4, vid)
     for pid, pos in places:
         add_to_playlist(yt, pid, vid, pos)
     if meta.get("playlist"):
@@ -332,6 +341,115 @@ def cmd_link(a):
           f"YouTube {yt_s} s, the mp4 {local:.0f} s; {'up to date' if a.current else 'counts as changed'}")
 
 
+def thumb_path(mp4: Path) -> Path:
+    return mp4.with_name(mp4.stem + ".thumb.jpg")
+
+
+def thumb_text(meta):
+    """(heading, badge, line) for the thumbnail, from the title unless thumb_title/thumb_sub say."""
+    import re
+    title = re.sub(r"^\s*CamCraft\s*[:\-–]?\s*", "", meta["title"], flags=re.I)
+    head, _, line = title.partition(":")
+    badge = ""
+    m = re.search(r",?\s*\b(Part\s+\d+)\s*$", head, flags=re.I)
+    if m:
+        head, badge = head[:m.start()], m.group(1)
+    head = meta.get("thumb_title") or head.strip()
+    line = meta.get("thumb_sub") or line.strip()
+    return head[:1].upper() + head[1:], badge, line
+
+
+def make_thumb(mp4: Path, meta: dict) -> Path:
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+    W, H, BG, ORANGE, GREY = 1280, 720, (22, 25, 32), (232, 146, 58), (178, 190, 206)
+    font = lambda w, size: ImageFont.truetype(str(FONTS / f"NotoSans-{w}.ttf"), size)
+    img = Image.new("RGB", (W, H), BG)
+
+    # The logo mid-cut, 760 px, left, fading into the background towards the text.
+    logo = Image.open(FIX / "camcraft-logo-thumb.png").convert("RGB").resize((760, 760), Image.LANCZOS)
+    mask = Image.new("L", logo.size, 255)
+    md = ImageDraw.Draw(mask)
+    for i in range(160):  # right edge: fade out over 160 px
+        md.line([(759 - i, 0), (759 - i, 759)], fill=int(255 * i / 160))
+    img.paste(logo, (-110, -20), mask)
+
+    d = ImageDraw.Draw(img)
+    head, badge, line = thumb_text(meta)
+    X, RIGHT = 600, W - 60
+    width = RIGHT - X
+
+    def wrap(text, f, max_lines):
+        words, lines = text.split(), [""]
+        for w in words:
+            t = (lines[-1] + " " + w).strip()
+            if d.textlength(t, font=f) <= width or not lines[-1]:
+                lines[-1] = t
+            else:
+                lines.append(w)
+        return lines if len(lines) <= max_lines else None
+
+    for size in range(118, 40, -4):  # the biggest heading that fits in three lines
+        hf = font("Black", size)
+        hl = wrap(head, hf, 3)
+        if hl and all(d.textlength(l, font=hf) <= width for l in hl):
+            break
+    lf = None
+    for size in range(40, 22, -2):
+        lf = font("SemiBold", size)
+        ll = wrap(line, lf, 3) if line else []
+        if ll is not None:
+            break
+
+    tag_f = font("Bold", 34)
+    blocks = 34 + 26 + len(hl) * int(hf.size * 1.08) + (24 + len(ll) * int(lf.size * 1.3) if ll else 0)
+    blocks += (74 if badge else 0) + int(hf.size * 0.18)
+    y = max(40, (H - blocks) // 2)
+
+    d.text((X, y), "CAMCRAFT", font=tag_f, fill=ORANGE)
+    d.rectangle([X, y + 50, X + 90, y + 56], fill=ORANGE)
+    y += 34 + 34
+    for l in hl:
+        d.text((X, y), l, font=hf, fill=(255, 255, 255))
+        y += int(hf.size * 1.08)
+    y += int(hf.size * 0.18)  # room for the descenders (the p in Operations)
+    if badge:
+        bf = font("Black", 40)
+        tw = d.textlength(badge.upper(), font=bf)
+        d.rounded_rectangle([X, y + 12, X + tw + 36, y + 70], radius=10, fill=ORANGE)
+        d.text((X + 18, y + 14), badge.upper(), font=bf, fill=BG)
+        y += 82
+    if ll:
+        y += 16
+        for l in ll:
+            d.text((X, y), l, font=lf, fill=GREY)
+            y += int(lf.size * 1.3)
+
+    out = thumb_path(mp4)
+    img.save(out, "JPEG", quality=90, optimize=True)
+    return out
+
+
+def set_thumb(yt, mp4: Path, vid: str):
+    from googleapiclient.http import MediaFileUpload
+    t = thumb_path(mp4)
+    if not t.exists():
+        return
+    try:
+        yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(str(t), mimetype="image/jpeg")).execute()
+        print(f"{mp4.stem}: set the thumbnail {t.name}")
+    except Exception as e:  # custom thumbnails need a verified channel
+        print(f"{mp4.stem}: YouTube refused the thumbnail ({e}); a verified channel can set one")
+
+
+def cmd_thumb(a):
+    mp4 = Path(a.file).resolve()
+    hf = help_file(mp4)
+    if not hf.exists():
+        sys.exit(f"{mp4.name} has no help file")
+    print(f"{mp4.stem}: made {make_thumb(mp4, read_help(hf))}")
+
+
 def cmd_status(_):
     for mp4 in sorted(HELP.glob("*.mp4")):
         hf = help_file(mp4)
@@ -351,6 +469,8 @@ def main():
     u.add_argument("--keep-old", action="store_true",
                    help="leave the replaced video as it is (e.g. public until the new one is made public)")
     u.add_argument("--force", action="store_true", help="upload again even if the movie is unchanged")
+    t = sub.add_parser("thumb", help="make docs/help/<name>.thumb.jpg from the title and the logo")
+    t.add_argument("file")
     c = sub.add_parser("channel", help="the videos on the channel, or in one playlist")
     c.add_argument("--playlist")
     l = sub.add_parser("link", help="tie a movie to a video uploaded by hand")
@@ -364,6 +484,8 @@ def main():
         print("signed in:", ", ".join(c["snippet"]["title"] for c in ch) or "an account with no channel")
     elif a.cmd == "status":
         cmd_status(a)
+    elif a.cmd == "thumb":
+        cmd_thumb(a)
     elif a.cmd == "channel":
         cmd_channel(a)
     elif a.cmd == "link":

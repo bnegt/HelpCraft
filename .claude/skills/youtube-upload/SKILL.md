@@ -15,6 +15,8 @@ Everything goes through `scripts/youtube-upload.py`, run with the repo's venv:
 ```
 ---
 title: CamCraft: making a contour toolpath
+thumb_title: …          (optional, the thumbnail's heading)
+thumb_sub: …            (optional, its line)
 playlist: CamCraft help
 video_id: …            (the script writes this,
 sha256: …               this,
@@ -54,6 +56,16 @@ the help file, never in the tags: `upload` writes the help file's text over them
 5. Commit the help files (the script wrote the ids into them). A replaced video has a new URL: search
    the repo for the old `youtu.be/<id>` and update those links; tell the user about links outside it.
 6. Report each movie's URL and what happened (uploaded, replaced, text updated).
+
+## Thumbnails
+
+`thumb docs/help/<name>.mp4` makes `docs/help/<name>.thumb.jpg` (1280x720, committed): the logo mid-cut
+(`tests/fixtures/camcraft-logo-thumb.png`) on the left, an orange CAMCRAFT tag, the movie's name big, a
+PART badge for a part of a series, and a line below. Heading and line come from the title (before and
+after its colon, "CamCraft" dropped). Where that reads badly on the thumbnail, set `thumb_title` and
+`thumb_sub` in the help file; they change only the thumbnail. Make one for every new movie, look at it
+(Read the jpg) before uploading, and remake it when the title changes. `upload` sets it on the video,
+also for an unchanged movie (a text update), so after a new thumbnail just run `upload`.
 
 ## Videos the user uploaded by hand
 
