@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <title>Drill operation (3D)</title>
+  <defs>
+    <mask id="cc-op-drill-gap-295" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+      <rect x="0" y="0" width="24" height="24" fill="white"></rect>
+      <path stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M12 3.25V10.6M9 7.6L12 10.6L15 7.6"></path>
+    </mask>
+  </defs>
+  <g mask="url(#cc-op-drill-gap-295)">
+    <path data-role="face-light" d="M12 6.6L19.79 11.1L12 15.6L4.21 11.1Z"></path>
+    <path data-role="face-mid" d="M4.21 11.1L12 15.6L12 21L4.21 16.5Z"></path>
+    <path data-role="face-dark" d="M12 15.6L19.79 11.1L19.79 16.5L12 21Z"></path>
+    <ellipse data-role="accent-dark" data-accent="machining" cx="12" cy="11.1" rx="3.7" ry="2"></ellipse>
+    <path data-role="accent" data-accent="machining" d="M8.7 11.65A3.7 2 0 0 0 15.3 11.65A3.7 1.4 0 0 1 8.7 11.65Z"></path>
+    <path data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 6.6L19.79 11.1L19.79 16.5L12 21L4.21 16.5L4.21 11.1Z"></path>
+    <path data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4.21 11.1L12 15.6L19.79 11.1M12 15.6L12 21"></path>
+    <ellipse data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="11.1" rx="3.7" ry="2"></ellipse>
+  </g>
+  <path data-role="action" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 3.25V10.6M9 7.6L12 10.6L15 7.6"></path>
+</svg>

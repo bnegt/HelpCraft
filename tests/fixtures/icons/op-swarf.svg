@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <title>Swarf (3D)</title>
+  <defs>
+    <mask id="cc-op-swarf-gap-313" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+      <rect x="0" y="0" width="24" height="24" fill="white"></rect>
+      <path stroke="black" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M13.76 8.73L17.22 19.03"></path>
+    </mask>
+  </defs>
+  <g mask="url(#cc-op-swarf-gap-313)">
+    <path data-role="face-light" d="M11.9 3.8L15.88 6.1L8.26 10.5L4.28 8.2Z"></path>
+    <path data-role="face-mid" d="M4.28 8.2L8.26 10.5L11.73 20.3L4.28 16Z"></path>
+    <path data-role="accent-dark" data-accent="machining" d="M8.26 10.5L15.88 6.1L19.35 15.9L11.73 20.3Z"></path>
+    <path data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M11.9 3.8L15.88 6.1L19.35 15.9L11.73 20.3L4.28 16L4.28 8.2Z"></path>
+    <path data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4.28 8.2L8.26 10.5L15.88 6.1M8.26 10.5L11.73 20.3"></path>
+  </g>
+  <path data-role="guide" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1.5 2.5" d="M17.22 19.03L17.22 9.53"></path>
+  <path data-role="action" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M13.76 8.73L17.22 19.03"></path>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <title>Drill tool (3D)</title>
+  <path data-role="face-mid" d="M8 4.6A4 1.6 0 0 0 12 6.2V8.2H8Z"></path>
+  <path data-role="face-dark" d="M12 6.2A4 1.6 0 0 0 16 4.6V8.2H12Z"></path>
+  <ellipse data-role="face-light" cx="12" cy="4.6" rx="4" ry="1.6"></ellipse>
+  <path data-role="face-mid" d="M8.8 8.2H12V15.8H8.8Z"></path>
+  <path data-role="face-dark" d="M12 8.2H15.2V15.8H12Z"></path>
+  <path data-role="accent" data-accent="tool" d="M8.8 15.8H12V21Z"></path>
+  <path data-role="accent-dark" data-accent="tool" d="M12 15.8H15.2L12 21Z"></path>
+  <ellipse data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" cx="12" cy="4.6" rx="4" ry="1.6"></ellipse>
+  <path data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8 4.6V8.2H8.8V15.8L12 21L15.2 15.8V8.2H16V4.6"></path>
+  <path data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M8.8 8.2H15.2"></path>
+  <path data-role="guide" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" d="M9 10.6L15 12.6M9 13.6L15 15.6"></path>
+</svg>

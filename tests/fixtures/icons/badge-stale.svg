@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <title>Stale (3D batch)</title>
+  <defs>
+    <mask id="cc-badge-stale-mark-301" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+      <rect x="0" y="0" width="24" height="24" fill="white"></rect>
+      <path stroke="black" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M12 5.5V12H18"></path>
+    </mask>
+  </defs>
+  <circle data-role="status" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="currentColor" cx="12" cy="12" r="8.75" mask="url(#cc-badge-stale-mark-301)"></circle>
+</svg>

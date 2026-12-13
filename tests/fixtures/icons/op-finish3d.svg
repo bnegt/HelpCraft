@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <title>3D Finish (3D)</title>
+  <path data-role="face-light" d="M12 5.2C14.44 1.59 17.7 3.47 20.14 9.9L12 14.6C9.56 8.17 6.3 6.29 3.86 9.9Z"></path>
+  <path data-role="face-mid" d="M3.86 9.9C6.3 6.29 9.56 8.17 12 14.6L12 20.8L3.86 16.1Z"></path>
+  <path data-role="face-dark" d="M12 14.6L20.14 9.9L20.14 16.1L12 20.8Z"></path>
+  <path data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 5.2C14.44 1.59 17.7 3.47 20.14 9.9L20.14 16.1L12 20.8L3.86 16.1L3.86 9.9Z"></path>
+  <path data-role="geometry" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.86 9.9C6.3 6.29 9.56 8.17 12 14.6M12 14.6L12 20.8"></path>
+  <path data-role="action" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M10.66 6.78C12.68 2.93 15.39 4.49 17.41 10.68M6.75 9.03C8.78 5.19 11.48 6.74 13.51 12.93"></path>
+</svg>
