@@ -18,13 +18,14 @@ import type { XY } from "./coords";
 // for many seconds, so the .json also gets `cut: [from, to]`, a stretch of that still card for the
 // mp4 step to drop.
 //
-// Logo: the intro card shows the animated CamCraft logo (fixtures/camcraft-logo.gif, 6 s, a cube
-// milled into a T) above its text. During setup it shows the gif's first frame (the poster); the gif
-// starts when the setup is done, at the end of the cut, so the movie plays the animation from its start.
+// Logo: the intro card shows the CamCraft logo (fixtures/camcraft-logo.gif, 6 s, a cube milled into
+// a T) above its text. The page only shows its first frame (the poster): a gif played in the page
+// loses frames while the app is busy, and the video's clock drifts after a long setup. The mp4 step
+// plays the gif over the poster instead: it finds the frame where the card starts to fade and ends
+// the logo there. The .json carries the poster's place on screen as `logo`.
 
 const BG = "#0a0c10";
 const FIX = path.join(__dirname, "..", "fixtures");
-const LOGO_GIF = fs.readFileSync(path.join(FIX, "camcraft-logo.gif")).toString("base64");
 const LOGO_POSTER = fs.readFileSync(path.join(FIX, "camcraft-logo-poster.png")).toString("base64");
 const LOGO_MS = 6_000;
 
@@ -33,16 +34,14 @@ export class Movie {
   private introAt = 0;
   private cut: [number, number] | undefined;
   private cuts: [number, number][] = [];
+  private logo: { x: number; y: number; size: number } | undefined;
   constructor(readonly page: Page) {}
 
   /** Call first thing in the test, before open(): the video's zero is close to this. */
   static start(page: Page) { return new Movie(page); }
 
   async install() {
-    await this.page.evaluate(({ gif, poster }) => {
-      const blob = (b64: string, type: string) => new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type });
-      (window as any).__hcLogo = { gif: blob(gif, "image/gif"), poster: URL.createObjectURL(blob(poster, "image/png")) };
-    }, { gif: LOGO_GIF, poster: LOGO_POSTER });
+    await this.page.evaluate((poster) => { (window as any).__hcPoster = `data:image/png;base64,${poster}`; }, LOGO_POSTER);
     await this.page.evaluate((BG) => {
       const css = document.createElement("style");
       css.textContent = `
@@ -97,7 +96,7 @@ export class Movie {
       t.className = `hc-card ${cls}`; t.innerHTML = `${title}<small>${sub}</small>`;
       if (logo) {
         const img = document.createElement("img");
-        img.className = "hc-logo"; img.src = (window as any).__hcLogo.poster;
+        img.className = "hc-logo"; img.src = (window as any).__hcPoster;
         await img.decode();
         t.prepend(img);
       }
@@ -105,35 +104,28 @@ export class Movie {
     }, { title, sub, cls, logo });
   }
 
-  /** Start the logo animation from its first frame: a fresh blob URL is a new image, so frame 0. */
-  private async playLogo() {
-    await this.page.evaluate(async () => {
-      const img = document.querySelector<HTMLImageElement>(".hc-card.intro .hc-logo");
-      if (!img) return;
-      const next = new Image();
-      next.src = URL.createObjectURL((window as any).__hcLogo.gif);
-      await next.decode();
-      img.src = next.src;
-    });
-  }
-
   private now() { return (Date.now() - this.t0) / 1000; }
 
   /**
    * Opening card with the logo: solid from the movie's first frame (no fade in), fades out to the app.
-   * `during` runs while the card is up, behind the logo's poster frame; the cut drops that stretch,
-   * then the logo plays once. The card shows at least `ms` (and the whole logo) in the finished movie.
+   * `during` runs while the card is up; the cut drops that stretch. The card then holds long enough
+   * for the whole logo (the mp4 step plays it, ending where the card starts to fade) and at least `ms`.
    */
   async intro(title: string, sub: string, ms = 3_500, during?: () => Promise<void>) {
     await this.card(title, sub, "intro", true);
     this.introAt = this.now();
-    if (during) await during();
-    await this.playLogo();
-    // Keep a moment of poster, then cut to where the animation starts (+0.15 s to reach the screen).
-    const from = this.introAt + 0.4, to = this.now() + 0.15;
-    if (to - from > 1) this.cut = [+from.toFixed(2), +to.toFixed(2)];
-    // Fade out as the logo's last frame ends, before the gif loops back to the plain cube.
-    await this.page.waitForTimeout(Math.max(ms, LOGO_MS) - 300);
+    this.logo = await this.page.evaluate(() => {
+      const r = document.querySelector(".hc-card.intro .hc-logo")!.getBoundingClientRect();
+      return { x: Math.round(r.x), y: Math.round(r.y), size: Math.round(r.width) };
+    });
+    if (during) {
+      await during();
+      const from = this.introAt + 0.4, to = this.now();
+      if (to - from > 1) this.cut = [+from.toFixed(2), +to.toFixed(2)];
+    }
+    // After a long setup the video's clock lags this one (about 1.2 s measured), which shortens the
+    // card in the movie: hold 1.5 s extra then, so it still outlasts the logo.
+    await this.page.waitForTimeout(Math.max(ms, LOGO_MS) + (this.cut ? 1_500 : 300));
     await this.page.evaluate(() => document.querySelector(".hc-card.intro")?.classList.add("fade-out"));
     await this.page.waitForTimeout(300);
     await this.page.evaluate(() => document.querySelector(".hc-card.intro")?.remove());
@@ -233,7 +225,7 @@ export class Movie {
     const webm = path.join(dir, `${name}.webm`);
     await video.saveAs(webm);
     // +0.15 s: the card is in the DOM but the next compositor frame shows it.
-    fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ introAt: +(this.introAt + 0.15).toFixed(2), cut: this.cut, cuts: this.cuts }));
+    fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ introAt: +(this.introAt + 0.15).toFixed(2), cut: this.cut, cuts: this.cuts, logo: this.logo }));
     console.log(`help movie: ${webm}`);
   }
 }
