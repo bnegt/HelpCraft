@@ -8,6 +8,8 @@
   The animated logo (tests/fixtures/camcraft-logo.gif) is played over it here, not in the page: a
   gif in the page loses frames while the app is busy. It ends where the card starts to fade, found
   in the video itself (the first frame where the poster's area changes), and fades out with the card.
+The movie's YouTube title and description (docs/help/<name>.youtube.md, scripts/youtube-upload.py)
+go into the new mp4 as its title and description tags, so a re-recorded movie keeps its text.
 """
 import json, subprocess, sys
 from pathlib import Path
@@ -17,6 +19,15 @@ j = json.loads(base.with_suffix(".json").read_text())
 webm, mp4 = base.with_suffix(".webm"), base.with_suffix(".mp4")
 GIF = Path(__file__).resolve().parent.parent / "tests/fixtures/camcraft-logo.gif"
 LOGO_S, FADE_S, FPS = 6.0, 0.3, 25
+
+# The YouTube title and description, from the help file of the movie in docs/help/, as mp4 tags.
+TAGS = []
+help_md = GIF.parent.parent.parent / "docs" / "help" / f"{base.name}.youtube.md"
+if help_md.exists():
+    text = help_md.read_text()
+    head, _, body = text[4:].partition("\n---\n")
+    title = next((l.partition(":")[2].strip() for l in head.splitlines() if l.startswith("title:")), "")
+    TAGS = ["-metadata", f"title={title}", "-metadata", f"description={body.strip()}"]
 
 cuts = sorted(c for c in [j.get("cut")] + (j.get("cuts") or []) if c and c[1] > 0)
 keep, start = [], j["introAt"]
@@ -34,7 +45,7 @@ def run(*args, **kw):
 logo = j.get("logo")
 if not logo:
     run("-i", str(webm), "-filter_complex", movie + "[v]", "-map", "[v]",
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", str(mp4))
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", *TAGS, str(mp4))
     sys.exit()
 
 # Where the card starts to fade: the poster's area is still until then (the card covers the cursor).
@@ -63,5 +74,5 @@ anim = (f"[1:v]fps={FPS},scale={size}:{size},format=yuva444p,"
 graph = (movie + "[m];" + anim + ";"
          f"[m][logo]overlay={x}:{y}:eof_action=pass:enable='lte(t,{fade + FADE_S:.3f})'[v]")
 run("-i", str(webm), "-ignore_loop", "1", "-i", str(GIF), "-filter_complex", graph, "-map", "[v]",
-    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", str(mp4))
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", *TAGS, str(mp4))
 print(f"{base}: logo {max(0.0, logo_at):.2f}-{fade:.2f} s, card fades at {fade:.2f} s")
