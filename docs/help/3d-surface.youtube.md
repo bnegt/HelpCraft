@@ -2,10 +2,10 @@
 title: CamCraft: Machining a 3D Surface (3D Pocket, 3D Finish, Deburr)
 thumb_title: Machining a 3D surface
 thumb_sub: 3D Pocket, 3D Finish and Deburr on a mould insert
-video_id: rzFcBRASUfA
-sha256: e5afd454b94e8232c50233983a0bc64b35019d15b0784200d6f5973a8a9d891e
+video_id: C_7HdqJY-jQ
+sha256: dcafd1c2394a610ffd1f4ff88f9b7a34ff56604b23542657bb247c7812b466a3
 uploaded: 2026-12-13
-previous: 59xyjBsGeqg
+previous: rzFcBRASUfA, 59xyjBsGeqg
 ---
 Take a curved part from model to G-code in CamCraft. The example is a 100 × 70 × 25 mm mould insert with an oval bowl and a dome, machined with three Ø6 mm tools.
 
