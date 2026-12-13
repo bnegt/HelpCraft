@@ -19,8 +19,11 @@ export function collectConsole(page: Page) {
   return { errors, all };
 }
 
-/** Load the app and wait until the runner says it is running and has drawn. */
-export async function open(page: Page) {
+/**
+ * Load the app and wait until the runner says it is running and has drawn. `layout: false` skips
+ * finding the layout offset for coords.ts, for specs that use their own screen points (lib/v030.ts).
+ */
+export async function open(page: Page, opts: { layout?: boolean } = {}) {
   const firstFrame = page.waitForEvent("console", {
     predicate: (m) => m.text().includes("first frame drawn"),
     timeout: 90_000,
@@ -32,7 +35,7 @@ export async function open(page: Page) {
   await firstFrame;
   // The first frames ignore input; give egui a moment before clicking.
   await settle(page, 1_000);
-  dy = await findLayoutDy(page);
+  dy = opts.layout === false ? 0 : await findLayoutDy(page);
 }
 
 // ---- layout offset: coords.ts is in the v0.28.0 layout; newer builds add a menu bar above

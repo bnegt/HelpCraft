@@ -6,14 +6,21 @@ drives it by hand (Playwright MCP), or scripted Playwright tests do.
 
 ![CamCraft main running in the container](docs/camcraft-in-docker.png)
 
-Help movies: [how to make a contour toolpath](docs/help/contour-path.mp4) in CamCraft (1:33, `tests/help-contour.spec.ts`)
+Help movies: [how to make a contour toolpath](docs/help/contour-path.mp4) in CamCraft (1:31, `tests/help-contour.spec.ts`)
 and [how to make a square body](docs/help/solidcraft-square-body.mp4) in SolidCraft (0:54, `tests/solidcraft/square-body.spec.ts`).
 PCBCraft, one movie per manus: [outline](docs/help/pcbcraft-manus-1-board-outline.mp4) (0:40) ·
 [schematic](docs/help/pcbcraft-manus-2-schematic-nets.mp4) (0:55) · [layout](docs/help/pcbcraft-manus-3-placement-routing.mp4) (1:01) ·
 [fabrication](docs/help/pcbcraft-manus-4-fabrication.mp4) (1:00) (`scripts/pcbcraft-movies.sh`).
+CamCraft 2D operations, what each is for, on one test plate (`fixtures/ops-plate.obj`, v0.30.0):
+[part 1](docs/help/ops-2d-a.mp4) (4:36) Face, Contour, Pocket, Slot, Trace, Adaptive, Offset (`tests/help-ops-2d-a.spec.ts`) ·
+[part 2](docs/help/ops-2d-b.mp4) (5:09) Engrave, Chamfer, Circular, Thread, Trochoid, Undercut, V-Carve (`tests/help-ops-2d-b.spec.ts`).
 
 PCBCraft manuses: [build the RampsTerminalHat](docs/manus/pcbcraft/README.md) in four multi-step manuses
 (board outline → schematic and nets → placement, routing and pours → fabrication outputs), checked through PCBCraft's MCP.
+
+CamCraft manuses: [the first cut](docs/manus/camcraft/first-cut/README.md), from an empty document to the first
+operation (a Face) in five manuses (model and machine → stock and work zero → tools → Face → check and post), with
+"good to know" popups on surface picks, tool types, heights and stock shapes.
 
 What CamCraft's UI redesign could add so an AI can drive it without pixel coordinates (with what egui
 0.36 already offers): [PLAYWRIGHT-AI-CONTROL.md](PLAYWRIGHT-AI-CONTROL.md).
@@ -34,6 +41,7 @@ docker compose run --rm test                          # suite against out/main
 scripts/test-pr.sh 4009                               # build pr:4009, run the suite against it, summarise
 scripts/compare-pr.sh 4009                            # same steps on main and pr-4009: before | after | diff
 scripts/help-movie.sh                                 # record the "how to make a contour toolpath" help movie
+scripts/help-movie.sh v0.30.0 help-ops-2d-a ops-2d-a  # or another one: slug, spec, movie name
 docker compose run --rm test npx playwright test --project solidcraft   # SolidCraft manus (solidcraft.io/app)
 scripts/solidcraft-movie.sh                           # record the "make a square body in SolidCraft" help movie
 ```
@@ -48,6 +56,7 @@ scripts/solidcraft-movie.sh                           # record the "make a squar
 | `smoke.spec.ts` | status reaches `running`, WebGPU present, canvas not one flat colour, no panics |
 | `dovetail.spec.ts` | Camcraft#4004: a dovetail cutter has a Corner radius that keeps its value and changes the drawing. Fails on main (expected failure there via `test.fail`), passes on PR #4009. Finds the label by itself: the row that changes from End mill to Ball nose |
 | `help-contour.spec.ts` | not a test: a captioned how-to video of making a contour toolpath, with a drawn cursor; `scripts/help-movie.sh` writes `out/help/contour-path.webm` (and `.mp4` with ffmpeg on the host). Runs only with `HELP_MOVIE=1` |
+| `help-ops-2d-a.spec.ts`, `help-ops-2d-b.spec.ts` | not tests: the two "2D operations" help movies, seven operations each on `fixtures/ops-plate.obj` (made by `fixtures/gen_ops_plate.py`, one feature per operation), with a popup per operation: what it is for, what it is mainly used on, what it picks, which tool. The setup runs behind the intro card. Screen points for v0.30.0 in `lib/v030.ts`, not `coords.ts`. Runs only with `HELP_MOVIE=1` |
 | `compare.spec.ts`, `calibrate.spec.ts` | not tests: capture for `compare-pr.sh`, and calibration shots (below); skipped unless `CAPTURE_DIR` / `CALIBRATE` is set |
 | `contour.spec.ts` | manus 1: import `fixtures/first-part.obj`, fit stock, add a 6 mm end mill, outside contour on the bottom edge loop, generate; a baseline screenshot per step. manus 1b: Post, catch the `download`, and check the G-code ring is the part's outline offset by the tool radius, with no gouges and full depth |
 
