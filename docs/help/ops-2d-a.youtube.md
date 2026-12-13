@@ -1,9 +1,9 @@
 ---
 title: CamCraft 2D Operations, Part 1: Face, Contour, Pocket, Slot, Trace, Adaptive & Offset
-video_id: aAPa85_-Q0U
+video_id: TuLJRihu09o
 sha256: 4cdf6a72b2454de3a926e816a0cec4dca852055c92b09189aab70275201fe0b2
 uploaded: 2026-12-13
-previous: 9SqISvyYKfA
+previous: aftzXXUxqJs
 ---
 What is each 2D operation in CamCraft for? This video goes through seven of them on one test plate, a 120 × 80 × 20 mm block with a feature for each operation. For each one you see what it's for, what it's mainly used on, what you pick and which tool it takes. Then it's set up and generated in CamCraft.
 
@@ -17,6 +17,6 @@ In this part:
 • 2D Offset: roughs in even rings from the boundary inward
 
 Part 2 covers Engrave, Chamfer, Circular, Thread, Trochoid, Undercut and V-Carve.
-https://www.youtube.com/watch?v=MQspRV8CR9U
+https://www.youtube.com/watch?v=T1QOWQ8X5ZM
 
 Recorded in CamCraft v0.30.0.

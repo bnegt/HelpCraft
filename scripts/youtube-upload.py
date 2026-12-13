@@ -49,6 +49,7 @@ from pathlib import Path
 CONF = Path.home() / ".config" / "helpcraft"
 SECRET, TOKEN = CONF / "client_secret.json", CONF / "youtube-token.json"
 HELP = Path(__file__).resolve().parent.parent / "docs" / "help"
+CHANNEL_FILE = HELP / "youtube-channel.txt"  # the one channel this writes to (its id on the first line)
 SCOPES = ["https://www.googleapis.com/auth/youtube"]  # upload, playlists, and private/delete of the old one
 KEYS = ["title", "thumb_title", "thumb_sub", "playlist", "video_id", "sha256", "uploaded", "previous"]
 FIX = HELP.parent.parent / "tests" / "fixtures"
@@ -133,6 +134,7 @@ def state(mp4: Path) -> str:
 # ---- YouTube ----
 
 def youtube(interactive=False):
+    """The YouTube client. With interactive, a sign-in that asks which channel (prompt=select_account)."""
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow
@@ -151,11 +153,31 @@ def youtube(interactive=False):
             sys.exit("not signed in: run `youtube-upload.py auth` first")
         if not SECRET.exists():
             sys.exit(f"no OAuth client at {SECRET}")
-        creds = InstalledAppFlow.from_client_secrets_file(str(SECRET), SCOPES).run_local_server(port=0)
+        creds = InstalledAppFlow.from_client_secrets_file(str(SECRET), SCOPES).run_local_server(port=0, prompt="select_account")
     CONF.mkdir(parents=True, exist_ok=True)
     TOKEN.write_text(creds.to_json())
     os.chmod(TOKEN, 0o600)
     return build("youtube", "v3", credentials=creds, cache_discovery=False)
+
+
+def expected_channel():
+    return CHANNEL_FILE.read_text().split()[0] if CHANNEL_FILE.exists() else None
+
+
+def signed_in_channel(yt):
+    items = yt.channels().list(part="snippet", mine=True).execute()["items"]
+    return (items[0]["id"], items[0]["snippet"]["title"]) if items else (None, "no channel")
+
+
+def check_channel(yt):
+    """Refuse to touch any channel but the one in docs/help/youtube-channel.txt."""
+    want = expected_channel()
+    if not want:
+        sys.exit(f"no {CHANNEL_FILE.name}: write the target channel's id there first")
+    got, title = signed_in_channel(yt)
+    if got != want:
+        sys.exit(f"signed in as the channel {title!r} ({got}), not {want} from {CHANNEL_FILE.name}: "
+                 "run `youtube-upload.py auth` again and pick that channel in Google's channel chooser")
 
 
 def url(vid):
@@ -222,6 +244,7 @@ def cmd_upload(a):
     tag_mp4(mp4, meta)  # before the hash: the tags are part of the file
     name, old, digest = mp4.stem, meta.get("video_id"), sha256(mp4)
     yt = youtube()
+    check_channel(yt)
 
     if old and meta.get("sha256") == digest and not a.force:
         yt.videos().update(part="snippet", body={"id": old, "snippet": snippet_of(meta)}).execute()
@@ -319,6 +342,7 @@ def cmd_link(a):
         sys.exit(f"no file {mp4}")
     hf = help_file(mp4)
     yt = youtube()
+    check_channel(yt)
     items = yt.videos().list(part="snippet,contentDetails", id=a.video_id).execute()["items"]
     if not items:
         sys.exit(f"no video {a.video_id} on YouTube (or not yours)")
@@ -480,8 +504,15 @@ def main():
     l.add_argument("--current", action="store_true", help="the video is this very mp4: count it as up to date")
     a = p.parse_args()
     if a.cmd == "auth":
-        ch = youtube(interactive=True).channels().list(part="snippet", mine=True).execute()["items"]
-        print("signed in:", ", ".join(c["snippet"]["title"] for c in ch) or "an account with no channel")
+        if TOKEN.exists():
+            TOKEN.unlink()  # a fresh sign-in, so Google asks which channel
+        yt = youtube(interactive=True)
+        got, title = signed_in_channel(yt)
+        want = expected_channel()
+        print(f"signed in as the channel {title!r} ({got})")
+        if want and got != want:
+            print(f"  not the channel in {CHANNEL_FILE.name} ({want}): uploads will be refused. Run auth again "
+                  "and pick that channel in Google's channel chooser")
     elif a.cmd == "status":
         cmd_status(a)
     elif a.cmd == "thumb":

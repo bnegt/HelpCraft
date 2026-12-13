@@ -35,6 +35,13 @@ movie that has a help file. So a re-recorded movie keeps its text, and an mp4 wi
 (`status`: `tagged, no help file`) gets its help file made from the tags at `upload`. Change the text in
 the help file, never in the tags: `upload` writes the help file's text over them.
 
+## The channel
+
+Everything goes to **CamCraft Tutorials** (https://www.youtube.com/@CamCraftTutorials), whose id is in
+`docs/help/youtube-channel.txt`. `upload` and `link` refuse to run when the sign-in is another channel;
+the user's Google account also has a personal channel. When `auth` is needed, tell the user to pick
+CamCraft Tutorials in Google's account and channel chooser. Never edit youtube-channel.txt to make a refusal go away.
+
 ## Steps
 
 1. `status`: each movie is `no help file`, `tagged, no help file`, `new`, `changed` (the mp4 differs from what was uploaded) or
@@ -93,6 +100,9 @@ uploaded it after the mp4's last commit); otherwise it counts as changed and the
 - Privacy: uploads are private unless `--privacy public` is given. Google may keep uploads from an
   unaudited API project private whatever is asked; on this project `--privacy public` worked
   (2026-12-13). Check `privacyStatus` after an upload.
+- Thumbnails: YouTube refuses custom thumbnails until the channel is phone-verified
+  (youtube.com/verify, signed in as CamCraft Tutorials). Until then `upload` prints that it was refused
+  and goes on; after verification run `upload` again for each movie to set them.
 - Quota: about six uploads a day (10,000 units; an upload costs about 1,600). Text updates and `link`
   are cheap. If the quota runs out, say which movies are left and upload them the next day.
 - Setup lives in `~/.config/helpcraft/`: `client_secret.json` (the OAuth client) and

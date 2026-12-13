@@ -1,9 +1,9 @@
 ---
 title: CamCraft 2D Operations, Part 2: Engrave, Chamfer, Circular, Thread, Trochoid, Undercut & V-Carve
-video_id: MQspRV8CR9U
+video_id: T1QOWQ8X5ZM
 sha256: 2afc9fd02f8a1c5590f7b25846ea1843a482ac208ea12582299eff62e4ba4464
 uploaded: 2026-12-13
-previous: 0ipO6gx8jeI
+previous: ArsbyTHdnCA
 ---
 The second half of CamCraft's 2D operations, each run on one test plate. Every operation gets a short note on what it's for, what it mainly works on, what you pick and which tool it uses.
 
@@ -17,6 +17,6 @@ In this video:
 • V-Carve: a V-bit cuts deeper where the shape is wider, giving sharp inside corners. Here it's the diamond-shaped recess.
 
 Part 1 covers Face, Contour, Pocket, Slot, Trace, Adaptive and Offset.
-https://www.youtube.com/watch?v=aAPa85_-Q0U
+https://www.youtube.com/watch?v=TuLJRihu09o
 
 Recorded in CamCraft v0.30.0.
