@@ -45,6 +45,7 @@ scripts/help-movie.sh v0.30.0 help-ops-2d-a ops-2d-a  # or another one: slug, sp
 docker compose run --rm test npx playwright test --project solidcraft   # SolidCraft manus (solidcraft.io/app)
 scripts/solidcraft-movie.sh                           # record the "make a square body in SolidCraft" help movie
 scripts/solidcraft-desktop-movie.sh                   # the SolidCraft Christmas tree plugin movie, from the desktop app (Xvfb)
+scripts/split-movie.sh side-by-side                   # CamCraft and SolidCraft side by side (issue 19); also quick-tip-auto-regenerate
 ```
 
 `compare-pr.sh` writes `out/compare/pr-N/{before,after,diff}/` and an `index.html`, served at
