@@ -47,13 +47,15 @@ def xdo(*args):
 
 
 class Movie:
-    def __init__(self, out):
-        self.out, self.events, self.checks = out, [], []
-        token = open(os.path.expanduser(f"~/.local/share/solidcraft/control/{PORT}.token")).read().strip()
-        self.m = Mcp(addr=f"127.0.0.1:{PORT}", token=token)
+    def __init__(self, out, size=(W, H), m=None):
+        self.out, self.events, self.checks, self.size = out, [], [], size
+        if m is None:
+            token = open(os.path.expanduser(f"~/.local/share/solidcraft/control/{PORT}.token")).read().strip()
+            m = Mcp(addr=f"127.0.0.1:{PORT}", token=token)
+        self.m = m
         self.ff = subprocess.Popen(
             ["ffmpeg", "-loglevel", "error", "-y", "-f", "x11grab", "-draw_mouse", "1", "-framerate", str(FPS),
-             "-video_size", f"{W}x{H}", "-i", DISPLAY, "-c:v", "libx264", "-preset", "ultrafast", "-qp", "0",
+             "-video_size", f"{size[0]}x{size[1]}", "-i", DISPLAY, "-c:v", "libx264", "-preset", "ultrafast", "-qp", "0",
              out + ".raw.mkv"], stdin=subprocess.PIPE)
         self.t0 = time.monotonic()
         time.sleep(0.5)
@@ -114,7 +116,7 @@ class Movie:
         self.events.append({"kind": "end", "start": self.t()})
         time.sleep(0.3)
         self.ff.communicate(b"q")
-        json.dump({"size": [W, H], "fps": FPS, "events": self.events, "checks": self.checks},
+        json.dump({"size": list(self.size), "fps": FPS, "events": self.events, "checks": self.checks},
                   open(self.out + ".events.json", "w"), indent=1)
 
 
