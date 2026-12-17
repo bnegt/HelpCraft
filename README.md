@@ -46,6 +46,7 @@ docker compose run --rm test npx playwright test --project solidcraft   # SolidC
 scripts/solidcraft-movie.sh                           # record the "make a square body in SolidCraft" help movie
 scripts/solidcraft-desktop-movie.sh                   # the SolidCraft Christmas tree plugin movie, from the desktop app (Xvfb)
 scripts/split-movie.sh side-by-side                   # CamCraft and SolidCraft side by side (issue 19); also quick-tip-auto-regenerate
+scripts/plate3d-movie.sh                              # CamCraft 3D roughing and finishing on the Sample Plate (issue 21), from the desktop app
 ```
 
 `compare-pr.sh` writes `out/compare/pr-N/{before,after,diff}/` and an `index.html`, served at

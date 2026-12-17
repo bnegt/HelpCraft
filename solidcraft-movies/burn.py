@@ -11,6 +11,8 @@ The cards have the layout of the YouTube thumbnails and the browser movies' intr
   (tests/fixtures/camcraft-logo.mp4) played over its poster as scripts/help-movie-mp4.py does. The
   outro is the plain card, without the logo.
 A "labels" event draws a strip across the top that names each app over its half of the screen.
+A step event with x and y puts its badge there. A "cut" event (start, end) takes that stretch out of the
+finished movie: a wait the viewer need not sit through, such as a toolpath being planned.
 
 The movie's YouTube title and description (docs/help/<name>.youtube.md) go into the mp4 as its title
 and description tags, as scripts/help-movie-mp4.py does. Run on the host:
@@ -252,7 +254,9 @@ def main(base, out):
             stop = min(nxt + [outro_at, end])
             png = tmp / f"step{i}.png"
             bw, bh = badge(s, e["text"], png)
-            if strip:  # in the middle of the label strip
+            if "x" in e:  # centred on a point the recorder chose
+                bx, by = e["x"] - bw / 2, e["y"] - bh / 2
+            elif strip:  # in the middle of the label strip
                 bx, by = (W - bw) / 2, (strip["height"] - bh) / 2
             else:
                 bx, by = 272 * s, 172 * s
@@ -287,6 +291,12 @@ def main(base, out):
         graph.append(f"[{last}][logo]overlay={place['x']}:{place['y']}:eof_action=pass:"
                      f"enable='lte(t,{card_end:.3f})'[vlogo]")
         last = "vlogo"
+    cuts = [(e["start"], e["end"]) for e in events if e["kind"] == "cut"]
+    if cuts:  # long waits (a toolpath being planned) taken out of the finished movie
+        gone = "+".join(f"between(t,{a:.3f},{b:.3f})" for a, b in cuts)
+        graph.append(f"[{last}]select='not({gone})',setpts=N/{fps}/TB[vcut]")
+        last = "vcut"
+        end -= sum(b - a for a, b in cuts)
     script = tmp / "graph.txt"
     script.write_text(";\n".join(graph))
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", base + ".raw.mkv", *inputs, *logo_in,
