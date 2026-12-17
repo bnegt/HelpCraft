@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Röststudio · HelpCraft</title>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div><p class="brand">HELPCRAFT <span> / CAMCRAFT</span></p><h1>Röststudio</h1></div>
+    <a class="source" id="source" href="/manus/roughing.md" target="_blank" rel="noopener">Öppna hela manuset ↗</a>
+  </header>
+  <div class="workspace">
+    <aside class="navigation" aria-label="Videor och kapitel">
+      <h2>Videor</h2>
+      <nav id="videos" class="videos"></nav>
+      <h2>Kapitel</h2>
+      <nav id="chapters" class="chapters"></nav>
+    </aside>
+    <main>
+      <section class="panel script-panel" aria-labelledby="chapter-title">
+        <p id="timing" class="timing"></p>
+        <h2 id="chapter-title">Läser manus…</h2>
+        <div class="sample-heading">
+          <label for="sample">Röstprov</label>
+          <button type="button" class="plain" id="reset">Återställ från manus</button>
+        </div>
+        <textarea id="sample" lang="en" rows="8" spellcheck="false" aria-describedby="pause-help"></textarea>
+        <p id="pause-help" class="muted">Läs in eller jämför samma replik. Lägg en tom rad där du vill höra en extra paus.</p>
+        <div class="actions">
+          <button type="button" class="primary" id="listen">▶ Provlyssna</button>
+          <button type="button" id="stop" disabled>Stoppa</button>
+          <button type="button" id="record">● Spela in egen röst</button>
+        </div>
+        <audio id="synthetic-audio" controls hidden aria-label="Spela upp och ladda ned syntetiskt röstprov"></audio>
+        <audio id="own-audio" controls hidden aria-label="Spela upp din mikrofoninspelning"></audio>
+        <p id="status" role="status" class="status"></p>
+        <details id="production">
+          <summary>Bildplan och produktionsnoter</summary>
+          <pre id="notes"></pre>
+        </details>
+      </section>
+      <section class="panel settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Videons ljud</h2>
+        <label for="format">Val för slutfilmen</label>
+        <select id="format">
+          <option value="undecided">Ej valt</option>
+          <option value="silent">Textskyltar</option>
+          <option value="human">Egen speakerröst</option>
+          <option value="synthetic">Syntetisk speakerröst</option>
+        </select>
+        <h3>Syntetiskt röstprov</h3>
+        <label for="voice">Röst på den här enheten</label>
+        <select id="voice" aria-describedby="voice-help"></select>
+        <p id="voice-help" class="muted"></p>
+        <label for="rate">Tempo <output id="rate-value" for="rate"></output></label>
+        <input id="rate" type="range" min="0.75" max="1.25" step="0.05">
+        <label for="pitch">Tonhöjd <output id="pitch-value" for="pitch"></output></label>
+        <input id="pitch" type="range" min="0.75" max="1.25" step="0.05">
+        <label for="pause">Paus mellan stycken <output id="pause-value" for="pause"></output></label>
+        <input id="pause" type="range" min="0" max="1200" step="100">
+        <label for="direction">Anteckningar för inläsning</label>
+        <textarea id="direction" rows="3" placeholder="Till exempel betoning och uttal"></textarea>
+        <div class="actions settings-actions">
+          <button type="button" class="primary" id="save">Spara inställningar</button>
+          <button type="button" id="export">Ladda ned JSON</button>
+        </div>
+        <p class="muted" id="save-status" role="status">Inställningar sparas för varje video i den här webbläsaren.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
