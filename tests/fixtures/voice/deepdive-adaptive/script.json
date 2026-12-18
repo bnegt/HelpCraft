@@ -1,6 +1,6 @@
 {
   "engine": "kokoro",
-  "voice": "bm_george",
+  "voice": "am_eric",
   "speed": 1,
   "prompt": "Speak in natural, conversational English like a calm machinist showing a colleague around the software. Keep the delivery relaxed and unhurried. Give the setting names and the measurements a little emphasis. Avoid a promotional or announcer tone. Read the script exactly.",
   "lines": [

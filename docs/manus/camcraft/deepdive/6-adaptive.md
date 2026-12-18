@@ -25,7 +25,7 @@ Rough a pocket with controlled side engagement. The example uses the square rece
 
 ## Voiceover
 
-The movie is narrated by Kokoro's British voice `bm_george`, made on this machine (the `kokoro-tts` container, Kokoro-FastAPI on port 8880), one clip per beat. The text is
+The movie is narrated by Kokoro's American voice `am_eric`, made on this machine (the `kokoro-tts` container, Kokoro-FastAPI on port 8880), one clip per beat. The text is
 [`script.json`](../../../../tests/fixtures/voice/deepdive-adaptive/script.json); the spec plays a clip with
 `d.say(id)` and waits for it before the next one, so the picture never runs ahead of the voice, and popups stay
 up until their clip has ended. The mp4 step mixes the clips in at the times the spec logged.

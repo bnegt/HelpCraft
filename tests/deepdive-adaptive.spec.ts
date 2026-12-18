@@ -3,7 +3,7 @@ import { beginDeepDive, point, VIDEO } from "./lib/deepdive";
 import { clearingEntryAndFeeds, squarePocket, zoomSquarePocket } from "./lib/deepdive-clearing";
 
 // A help movie, not a test: "Deep dive: 2D Adaptive", narrated. The voice is fixtures/voice/deepdive-adaptive
-// (Kokoro bm_george, run locally; the text is its script.json, made into clips by scripts/voice-clips.cjs); each d.say(id) plays one
+// (Kokoro am_eric, run locally; the text is its script.json, made into clips by scripts/voice-clips.cjs); each d.say(id) plays one
 // clip, and the mp4 step mixes them in. Recorded against CamCraft v0.30.0 at 125 %:
 //   scripts/help-movie.sh v0.30.0 deepdive-adaptive deepdive-adaptive
 // The manus: docs/manus/camcraft/deepdive/6-adaptive.md.
