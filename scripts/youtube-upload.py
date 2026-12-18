@@ -300,9 +300,12 @@ def cmd_upload(a):
 
 
 def iso_seconds(d):
-    """PT4M36S -> 276."""
+    """PT4M36S -> 276. 0 for what YouTube gives a deleted or still processing video (P0D, or nothing)."""
     import re
-    h, m, s = (int(x or 0) for x in re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", d).groups())
+    match = re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", d or "")
+    if not match:
+        return 0
+    h, m, s = (int(x or 0) for x in match.groups())
     return h * 3600 + m * 60 + s
 
 
