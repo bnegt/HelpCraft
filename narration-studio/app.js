@@ -1,22 +1,22 @@
-const projects = [
-  { id: "roughing", title: "Video 1 · 3D roughing och finishing", runtime: "5:30" },
-  { id: "tooling", title: "Video 2 · CNC tooling", runtime: "11:30" },
-  { id: "adaptive", title: "Deep dive · 2D Adaptive", runtime: "4:20", source: "/manus/voice/deepdive-adaptive.md" },
-];
 const element = id => document.getElementById(id);
 const ui = Object.fromEntries([
-  "videos", "chapters", "source", "timing", "chapter-title", "sample", "reset",
+  "videos", "chapters", "chapter-picker", "source", "youtube", "movie", "timing", "chapter-title", "sample", "reset",
   "listen", "stop", "record", "own-audio", "synthetic-audio", "status", "notes", "production", "format",
   "voice", "voice-help", "rate", "rate-value", "pitch", "pitch-value", "pause",
   "pause-value", "direction", "save", "export", "save-status",
+  "openai-voice", "openai-direction", "openai-text", "openai-examples", "openai-audio",
+  "openai-video-box", "openai-video", "openai-status",
 ].map(id => [id, element(id)]));
 const storageKey = "helpcraft.narration.v1";
 const defaults = { format: "undecided", voice: "", rate: 0.95, pitch: 1, pause: 400, direction: "" };
+const openaiDirection = "Speak in natural, conversational English like a calm machinist showing a colleague the next step. Keep the delivery relaxed, with brief pauses between sentences. Give the measurements a little emphasis. Avoid a promotional or announcer tone. Read the script exactly.";
+const samplePlateText = "I’m roughing around the boss with a twelve-millimeter flat end mill. I’ll take four millimeters per level and leave three tenths of a millimeter for finishing. That gives the next passes a little material to take off the walls and floor.";
+const openaiHelp = "Kopiera instruktionen och provtexten till fälten Vibe och Script för att skapa ett nytt prov.";
 const synth = window.speechSynthesis;
 const edits = new Map();
-let project = projects[0];
+let project;
 let chapterIndex = 0;
-let manuscripts = new Map();
+const manuscripts = new Map();
 let profiles = {};
 let voices = [];
 let piperVoices = [];
@@ -37,20 +37,39 @@ try {
 
 function parseManuscript(text) {
   const chapters = [];
+  const timed = /^#{2,3} \d+:\d\d[–-]\d+:\d\d · /m.test(text);
   let chapter;
+  let captionColumn = -1;
   for (const line of text.split(/\r?\n/)) {
-    const heading = line.match(/^#{2,3} (\d+:\d\d–\d+:\d\d) · (.+)$/);
+    const heading = timed
+      ? line.match(/^#{2,3} (\d+:\d\d[–-]\d+:\d\d) · (.+)$/)
+      : line.match(/^## ()(.+)$/);
     if (heading) {
       chapter = { timing: heading[1], title: heading[2], narration: [], notes: [] };
       chapters.push(chapter);
-    } else if (line.startsWith("## ")) {
+      captionColumn = -1;
+    } else if (timed && line.startsWith("## ")) {
       chapter = undefined;
     } else if (chapter && line.startsWith("> ")) {
       chapter.narration.push(line.slice(2));
     } else if (chapter) {
       chapter.notes.push(line);
+      if (!line.startsWith("|")) {
+        captionColumn = -1;
+        continue;
+      }
+      const cells = line.slice(1, -1).split("|").map(cell => cell.trim());
+      const header = cells.findIndex(cell => /^(Bild och )?Textskylt$/i.test(cell));
+      if (header >= 0) {
+        captionColumn = header;
+      } else if (captionColumn >= 0 && !cells.every(cell => /^:?-+:?$/.test(cell))) {
+        const caption = cells[captionColumn];
+        const spoken = caption?.match(/\*([^*]+)\*\s*$/)?.[1] ?? caption;
+        if (spoken) chapter.narration.push(spoken);
+      }
     }
   }
+  if (!chapters.length) return [{ timing: "", title: "Manus", narration: [], notes: text.split(/\r?\n/) }];
   return chapters;
 }
 
@@ -67,7 +86,7 @@ function navButton(title, subtitle, selected, action) {
 }
 
 function currentChapter() {
-  return manuscripts.get(project.id)?.[chapterIndex];
+  return manuscripts.get(project?.id)?.[chapterIndex];
 }
 
 function chapterKey() {
@@ -77,29 +96,66 @@ function chapterKey() {
 function showChapter() {
   if (!currentChapter()) return;
   const chapter = currentChapter();
-  ui.videos.replaceChildren(...projects.map(option => navButton(option.title, option.runtime, option === project, () => {
-    if (project !== option) selectChapter(option, 0);
-  })));
-  ui.chapters.replaceChildren(...manuscripts.get(project.id).map((option, index) =>
-    navButton(option.title, option.timing, index === chapterIndex, () => {
-      if (index !== chapterIndex) selectChapter(project, index);
-    })));
-  ui.source.href = project.source ?? "/manus/" + project.id + ".md";
+  ui.chapters.value = chapterIndex;
   ui.timing.textContent = chapter.timing;
   ui["chapter-title"].textContent = chapter.title;
   ui.sample.value = edits.get(chapterKey()) ?? chapter.narration.join("\n\n");
   ui.notes.textContent = chapter.notes.join("\n").trim().replaceAll("**", "");
-  ui.production.open = false;
+  ui.production.hidden = !ui.notes.textContent;
+  ui.production.open = !chapter.narration.length;
+}
+
+function showCatalog(projects) {
+  const groups = new Map();
+  for (const item of projects) {
+    if (!groups.has(item.group)) {
+      const group = document.createElement("section");
+      group.className = "video-group";
+      const heading = document.createElement("h3");
+      heading.textContent = item.group;
+      group.append(heading);
+      groups.set(item.group, group);
+      ui.videos.append(group);
+    }
+    const button = navButton(item.title, item.subtitle, false, () => {
+      if (project !== item) selectChapter(item, 0);
+    });
+    button.dataset.film = item.id;
+    groups.get(item.group).append(button);
+  }
+}
+
+function showFilm() {
+  for (const button of ui.videos.querySelectorAll("button")) {
+    button.setAttribute("aria-current", String(button.dataset.film === project.id));
+  }
+  for (const [link, href] of [[ui.source, project.script], [ui.youtube, project.youtube]]) {
+    link.hidden = !href;
+    if (href) link.href = href;
+    else link.removeAttribute("href");
+  }
+  ui.movie.pause();
+  if (project.movie) ui.movie.src = project.movie;
+  else ui.movie.removeAttribute("src");
+  ui.movie.load();
+  ui.movie.hidden = !project.movie;
+  ui.movie.setAttribute("aria-label", project.title);
+  const chapters = manuscripts.get(project.id);
+  ui.chapters.replaceChildren(...chapters.map((chapter, index) =>
+    new Option([chapter.timing, chapter.title].filter(Boolean).join(" · "), index)));
+  ui["chapter-picker"].hidden = chapters.length < 2;
 }
 
 function selectChapter(nextProject, nextIndex) {
   stopSpeech();
+  pauseOpenAI();
   clearSyntheticAudio();
   discardRecording();
   ui.status.textContent = "";
   const changedProject = project !== nextProject;
   project = nextProject;
   chapterIndex = nextIndex;
+  if (changedProject) showFilm();
   showChapter();
   if (changedProject) updateControls();
 }
@@ -127,7 +183,7 @@ function updateVoices() {
   const browserVoices = (synth?.getVoices() ?? []).filter(voice => /^en(?:[-_]|$)/i.test(voice.lang));
   browserVoices.sort((a, b) => Number(b.localService) - Number(a.localService) || a.name.localeCompare(b.name));
   voices = [...piperVoices, ...browserVoices];
-  const preferred = ui.voice.value || profiles[project.id]?.voice;
+  const preferred = ui.voice.value || profiles[project?.id]?.voice;
   const placeholder = new Option(voices.length ? "Välj engelsk röst" : "Inga engelska röster tillgängliga", "");
   ui.voice.replaceChildren(placeholder, ...voices.map(voice =>
     new Option(voice.name + " · " + voice.lang + (voice.piperId ? " · " + voice.engine : voice.localService ? "" : " · nätverk"), voice.voiceURI)));
@@ -147,6 +203,15 @@ function updateControls() {
   const profile = { ...defaults, ...profiles[project.id] };
   for (const field of ["format", "rate", "pitch", "pause", "direction"]) ui[field].value = profile[field];
   ui.voice.value = profile.voice;
+  ui["openai-voice"].value = profile.openai?.voice === "cedar" ? "cedar" : "marin";
+  ui["openai-direction"].value = profile.openai?.direction ?? openaiDirection;
+  ui["openai-text"].value = profile.openai?.text ?? (project.voiceover ? samplePlateText : ui.sample.value.slice(0, 999));
+  const preview = project.voiceover?.preview;
+  ui["openai-video-box"].hidden = !preview;
+  ui["openai-video-box"].open = false;
+  setMediaSource(ui["openai-video"], preview);
+  updateOpenAIAudio();
+  ui["openai-status"].textContent = openaiHelp;
   updateSliders();
   updateVoices();
   ui["save-status"].textContent = "Inställningar sparas för varje video i den här webbläsaren.";
@@ -162,7 +227,52 @@ function currentProfile() {
     pitch: Number(ui.pitch.value),
     pause: Number(ui.pause.value),
     direction: ui.direction.value,
+    openai: {
+      voice: ui["openai-voice"].value,
+      direction: ui["openai-direction"].value,
+      text: ui["openai-text"].value,
+    },
   };
+}
+
+function setMediaSource(player, source) {
+  if (player.getAttribute("src") === (source ?? null)) return;
+  player.pause();
+  if (source) player.src = source;
+  else player.removeAttribute("src");
+  player.load();
+}
+
+function updateOpenAIAudio() {
+  const player = ui["openai-audio"];
+  const source = project?.voiceover?.[ui["openai-voice"].value];
+  player.hidden = !source;
+  ui["openai-examples"].hidden = !source && !project?.voiceover?.preview;
+  player.setAttribute("aria-label", "Spela upp OpenAI-röstprovet med " + ui["openai-voice"].selectedOptions[0].text);
+  setMediaSource(player, source);
+}
+
+function pauseOpenAI() {
+  ui["openai-audio"].pause();
+  ui["openai-video"].pause();
+}
+
+async function copyOpenAIText(field) {
+  const input = ui[field];
+  try {
+    if (navigator.clipboard) await navigator.clipboard.writeText(input.value);
+    else {
+      input.focus();
+      input.select();
+      if (!document.execCommand("copy")) throw new Error("Clipboard unavailable");
+    }
+    const destination = field === "openai-direction" ? "Vibe" : "Script";
+    ui["openai-status"].textContent = `Kopierat. Klistra in i ${destination} på OpenAI.fm.`;
+  } catch {
+    input.focus();
+    input.select();
+    ui["openai-status"].textContent = "Texten är markerad. Kopiera från fältet med Ctrl+C eller ⌘C.";
+  }
 }
 
 function stopSpeech() {
@@ -225,6 +335,7 @@ function playSpeech() {
     return;
   }
   stopSpeech();
+  pauseOpenAI();
   ui["own-audio"].pause();
   const run = voiceRun;
   const { rate, pitch, pause } = currentProfile();
@@ -289,6 +400,7 @@ async function recordVoice() {
     return;
   }
   stopSpeech();
+  pauseOpenAI();
   discardRecording();
   const key = chapterKey();
   microphonePending = true;
@@ -357,11 +469,28 @@ function exportSettings() {
 }
 
 ui.sample.addEventListener("input", () => edits.set(chapterKey(), ui.sample.value));
+ui.chapters.addEventListener("change", () => selectChapter(project, Number(ui.chapters.value)));
 ui.reset.addEventListener("click", () => {
   edits.delete(chapterKey());
   showChapter();
 });
 ui.voice.addEventListener("change", showVoiceInfo);
+ui["openai-voice"].addEventListener("change", updateOpenAIAudio);
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", () => copyOpenAIText(button.dataset.copy));
+}
+ui.movie.addEventListener("play", pauseOpenAI);
+ui["openai-video-box"].addEventListener("toggle", () => {
+  if (!ui["openai-video-box"].open) ui["openai-video"].pause();
+});
+for (const id of ["openai-audio", "openai-video"]) {
+  ui[id].addEventListener("play", () => {
+    ui[id === "openai-audio" ? "openai-video" : "openai-audio"].pause();
+    ui.movie.pause();
+    ui["own-audio"].pause();
+    stopSpeech();
+  });
+}
 for (const field of ["rate", "pitch", "pause"]) ui[field].addEventListener("input", updateSliders);
 ui.listen.addEventListener("click", playSpeech);
 ui.stop.addEventListener("click", () => {
@@ -371,7 +500,10 @@ ui.stop.addEventListener("click", () => {
 ui.record.addEventListener("click", recordVoice);
 ui.save.addEventListener("click", saveSettings);
 ui.export.addEventListener("click", exportSettings);
-ui["own-audio"].addEventListener("play", stopSpeech);
+ui["own-audio"].addEventListener("play", () => {
+  stopSpeech();
+  pauseOpenAI();
+});
 ui["synthetic-audio"].addEventListener("play", () => {
   ui["own-audio"].pause();
   ui.stop.disabled = false;
@@ -382,19 +514,29 @@ ui["synthetic-audio"].addEventListener("ended", () => {
 synth?.addEventListener("voiceschanged", updateVoices);
 window.addEventListener("pagehide", () => {
   stopSpeech();
+  pauseOpenAI();
   clearSyntheticAudio();
   discardRecording();
 });
 
 try {
-  const results = await Promise.all(projects.map(async item => {
-    const response = await fetch(item.source ?? "/manus/" + item.id + ".md");
-    if (!response.ok) throw new Error("Manuset kunde inte hämtas.");
-    const chapters = parseManuscript(await response.text());
-    if (!chapters.length) throw new Error("Manuset har inga tidsatta kapitel.");
-    return [item.id, chapters];
+  const catalog = await fetch("/api/films");
+  if (!catalog.ok) throw new Error("Filmlistan kunde inte hämtas.");
+  const projects = await catalog.json();
+  if (!projects.length) throw new Error("Inga filmer hittades.");
+  await Promise.all(projects.map(async item => {
+    let chapters = [{ timing: "", title: item.title, narration: [], notes: [] }];
+    if (item.script) {
+      try {
+        const response = await fetch(item.script);
+        if (!response.ok) throw new Error("Manuset kunde inte hämtas.");
+        chapters = parseManuscript(await response.text());
+      } catch {
+        chapters[0].notes.push("Manuset kunde inte hämtas.");
+      }
+    }
+    manuscripts.set(item.id, chapters);
   }));
-  manuscripts = new Map(results);
   try {
     const response = await fetch("/api/voices");
     if (response.ok) {
@@ -405,8 +547,9 @@ try {
   } catch {
     piperVoices = [];
   }
-  showChapter();
-  updateControls();
+  showCatalog(projects);
+  const film = new URLSearchParams(location.search).get("film");
+  selectChapter(projects.find(item => item.id === film) ?? projects[0], 0);
 } catch (error) {
   ui["chapter-title"].textContent = error.message;
   for (const action of ["listen", "record", "save", "export", "reset"]) ui[action].disabled = true;

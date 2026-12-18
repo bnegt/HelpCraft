@@ -1,4 +1,4 @@
-"""Serve the manuscript studio and the two project manuscripts on localhost."""
+"""Serve the manuscript studio and the two project manuscripts."""
 
 import argparse
 from io import BytesIO
@@ -15,6 +15,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 STUDIO = Path(__file__).resolve().parent
+REPO = STUDIO.parent
 VOICE_DIR = STUDIO.parent / "out" / "narration-voices"
 PIPER_LOCK = Lock()
 PIPER_VOICES = {}
@@ -22,19 +23,124 @@ VOICE_CHOICES = (
     {"id": "en_US-lessac-medium", "name": "Lessac", "lang": "en-US"},
     {"id": "en_GB-alba-medium", "name": "Alba", "lang": "en-GB"},
 )
-MANUSCRIPTS = STUDIO.parent / "docs" / "manus" / "camcraft"
-VOICE_SCRIPTS = STUDIO.parent / "tests" / "fixtures" / "voice"
 # Kokoro-FastAPI (docker container kokoro-tts): its English voices join the list while it answers.
 KOKORO_URL = os.environ.get("KOKORO_URL", "http://127.0.0.1:8880/v1").rstrip("/")
 KOKORO_RATE = 24000
 KOKORO_CACHE = {"at": 0.0, "voices": []}
+OPENAI_SAMPLES = {
+    "/voiceover/openai-marin.mp3": ("sample-plate-marin.mp3", "audio/mpeg"),
+    "/voiceover/openai-cedar.mp3": ("sample-plate-cedar.mp3", "audio/mpeg"),
+    "/voiceover/openai-preview.mp4": ("roughing-voiceover-preview.mp4", "video/mp4"),
+}
 FILES = {
     "/": (STUDIO / "index.html", "text/html"),
     "/app.css": (STUDIO / "app.css", "text/css"),
     "/app.js": (STUDIO / "app.js", "text/javascript"),
-    "/manus/roughing.md": (MANUSCRIPTS / "3d-rough-finish" / "README.md", "text/plain"),
-    "/manus/tooling.md": (MANUSCRIPTS / "cnc-tooling" / "README.md", "text/plain"),
 }
+PRODUCTIONS = {
+    "roughing": ("Video 1 · 3D roughing och finishing", "3d-rough-finish"),
+    "tooling": ("Video 2 · CNC tooling", "cnc-tooling"),
+}
+HELP_TITLES = {
+    "3d-surface": "Bearbeta en 3D-yta",
+    "contour-path": "Skapa en konturbana",
+    "ops-2d-a": "2D-operationer · Del 1",
+    "ops-2d-b": "2D-operationer · Del 2",
+    "solidcraft-square-body": "Skapa en fyrkantig kropp",
+}
+
+
+def help_manuscripts(root):
+    manuscripts = root / "docs/manus"
+    paths = {
+        "3d-surface": manuscripts / "camcraft/3d-surface/README.md",
+        "solidcraft-square-body": manuscripts / "solidcraft-square-body.md",
+    }
+    for path in (manuscripts / "camcraft/deepdive").glob("[0-9]*-*.md"):
+        paths["deepdive-" + path.stem.split("-", 1)[1]] = path
+    for path in (manuscripts / "pcbcraft").glob("[0-9]*-*.md"):
+        paths["pcbcraft-manus-" + path.stem] = path
+    return paths
+
+
+def film_catalog(root, production_manus):
+    films = []
+    sample_dir = root / "out/voiceover-openai"
+    routes = {
+        route: (sample_dir / filename, content_type)
+        for route, (filename, content_type) in OPENAI_SAMPLES.items()
+        if (sample_dir / filename).is_file()
+    }
+
+    def add(project, script, movie=None, video_id=None):
+        stem = project["id"]
+        if script and script.is_file():
+            project["script"] = f"/manus/{stem}.md"
+            routes[project["script"]] = (script, "text/plain")
+        if movie:
+            project["movie"] = f"/film/{stem}{movie.suffix}"
+            routes[project["movie"]] = (movie, "video/" + movie.suffix[1:])
+        if video_id:
+            project["youtube"] = f"https://www.youtube.com/watch?v={video_id}"
+        if stem in {"roughing", "3d-roughing", "3d-rough-finish"}:
+            project["voiceover"] = {
+                voice: route for voice, route in (
+                    ("marin", "/voiceover/openai-marin.mp3"),
+                    ("cedar", "/voiceover/openai-cedar.mp3"),
+                    ("preview", "/voiceover/openai-preview.mp4"),
+                ) if route in routes
+            }
+        films.append(project)
+
+    for stem, (title, folder) in PRODUCTIONS.items():
+        script = production_manus / folder / "README.md"
+        if script.is_file():
+            text = script.read_text(encoding="utf-8")
+            runtime = re.findall(r"^#{2,3} \d+:\d\d[–-](\d+:\d\d) · ", text, re.M)
+            add(dict(id=stem, title=title, group="Pågående filmer", subtitle=runtime[-1] if runtime else ""), script)
+
+    published = root / "docs/help"
+    recordings = root / "out/help"
+    scripts = help_manuscripts(root)
+    metadata = {
+        path.name.removesuffix(".youtube.md"): path
+        for directory in (recordings, published)
+        for path in directory.glob("*.youtube.md")
+    }
+    movies = {}
+    for directory in (recordings, published):
+        for extension in (".webm", ".mp4"):
+            for path in directory.glob("*" + extension):
+                if path.is_file() and (path.stem not in movies or extension == ".mp4"):
+                    movies[path.stem] = path
+
+    for stem in sorted(set(movies) | set(metadata) | set(scripts)):
+        if not re.fullmatch(r"[a-z0-9-]+", stem):
+            continue
+        script = scripts.get(stem)
+        fields = {}
+        if stem in metadata:
+            front_matter = metadata[stem].read_text(encoding="utf-8").split("---", 2)[1:2]
+            if front_matter:
+                fields = dict(re.findall(r"^(title|thumb_title|video_id):\s*(.+)$", front_matter[0], re.M))
+        video_id = fields.get("video_id", "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
+            video_id = None
+        title = HELP_TITLES.get(stem) or fields.get("thumb_title") or fields.get("title")
+        if not title and script:
+            heading = re.search(r"^# (.+)$", script.read_text(encoding="utf-8"), re.M)
+            title = heading.group(1).partition(": ")[2] if heading else None
+        group = "CamCraft"
+        if stem.startswith("deepdive-"):
+            group = "CamCraft · Deep dives"
+        elif stem.startswith("pcbcraft-"):
+            group = "PCBCraft"
+        elif stem.startswith("solidcraft-"):
+            group = "SolidCraft"
+        subtitle = "Lokal film" if stem in movies else "YouTube" if video_id else "Manus"
+        add(dict(id=stem, title=title or stem.replace("-", " ").capitalize(), group=group, subtitle=subtitle),
+            script, movies.get(stem), video_id)
+    return films, routes
 
 
 def kokoro_voices():
@@ -84,14 +190,13 @@ def kokoro_narrate(voice_id, paragraphs, rate, pause_ms):
     return audio.getvalue()
 
 
-def voice_manuscript(name):
+def voice_manuscript(folder):
     """A narrated movie's script.json (scripts/voice-clips.cjs) as a manuscript: one chapter per clip,
     timed by its clip when there is one."""
-    folder = VOICE_SCRIPTS / name
     script = json.loads((folder / "script.json").read_text())
     durations_file = folder / "durations.json"
     durations = json.loads(durations_file.read_text()) if durations_file.is_file() else {}
-    clock, lines = 0.0, [f"# {name}", ""]
+    clock, lines = 0.0, [f"# {folder.name}", ""]
     stamp = lambda t: f"{int(t // 60)}:{int(t % 60):02d}"
     for clip, text in script["lines"]:
         length = durations.get(clip, len(text.split()) / 2.6)
@@ -121,6 +226,47 @@ def narrate(voice_id, paragraphs, rate, pause_ms):
 
 
 class StudioHandler(BaseHTTPRequestHandler):
+    def send_media(self, path, content_type, head_only=False):
+        try:
+            movie = path.open("rb")
+        except OSError:
+            self.send_error(404)
+            return
+        with movie:
+            size = movie.seek(0, 2)
+            start, end = 0, size - 1
+            requested = self.headers.get("Range")
+            if requested:
+                match = re.fullmatch(r"bytes=(\d{0,19})-(\d{0,19})", requested)
+                if match and match[1]:
+                    start = int(match[1])
+                    if match[2]:
+                        end = min(end, int(match[2]))
+                elif match and match[2]:
+                    start = max(0, size - int(match[2]))
+                if not match or not any(match.groups()) or start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.end_headers()
+                    return
+            self.send_response(206 if requested else 200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Accept-Ranges", "bytes")
+            length = end - start + 1
+            self.send_header("Content-Length", str(length))
+            if requested:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.end_headers()
+            if head_only:
+                return
+            movie.seek(start)
+            try:
+                while length and (chunk := movie.read(min(length, 128 * 1024))):
+                    self.wfile.write(chunk)
+                    length -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
     def send_content(self, content, content_type):
         self.send_response(200)
         self.send_header("Content-Type", content_type)
@@ -137,8 +283,8 @@ class StudioHandler(BaseHTTPRequestHandler):
         if self.path != "/api/speech":
             self.send_error(404)
             return
-        port = self.server.server_port
-        if self.headers.get("Origin") not in {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}:
+        host = self.headers.get("Host")
+        if not host or self.headers.get("Origin") != f"http://{host}":
             self.send_error(403)
             return
         if self.headers.get_content_type() != "application/json":
@@ -175,14 +321,31 @@ class StudioHandler(BaseHTTPRequestHandler):
             self.send_content(json.dumps(installed_voices()).encode(), "application/json")
             return
         voice_script = re.fullmatch(r"/manus/voice/([a-z0-9-]+)\.md", route)
-        if voice_script and (VOICE_SCRIPTS / voice_script[1] / "script.json").is_file():
-            self.send_content(voice_manuscript(voice_script[1]), "text/plain; charset=utf-8")
+        if voice_script:
+            folder = self.server.project_root / "tests/fixtures/voice" / voice_script[1]
+            if (folder / "script.json").is_file():
+                self.send_content(voice_manuscript(folder), "text/plain; charset=utf-8")
+            else:
+                self.send_error(404)
             return
         entry = FILES.get(route)
+        if route == "/api/films" or route.startswith(("/manus/", "/film/", "/voiceover/")):
+            films, routes = film_catalog(self.server.project_root, self.server.production_manus)
+            if route == "/api/films":
+                for film in films:
+                    if (self.server.project_root / "tests/fixtures/voice" / film["id"] / "script.json").is_file():
+                        film["script"] = f"/manus/voice/{film['id']}.md"
+                        film["subtitle"] = (film.get("subtitle") or "") + " · berättad"
+                self.send_content(json.dumps(films).encode(), "application/json")
+                return
+            entry = routes.get(route)
         if entry is None:
             self.send_error(404)
             return
         path, content_type = entry
+        if content_type.startswith(("video/", "audio/")):
+            self.send_media(path, content_type)
+            return
         try:
             content = path.read_bytes()
         except OSError:
@@ -190,13 +353,27 @@ class StudioHandler(BaseHTTPRequestHandler):
             return
         self.send_content(content, f"{content_type}; charset=utf-8")
 
+    def do_HEAD(self):
+        route = urlsplit(self.path).path
+        if route.startswith(("/film/", "/voiceover/")):
+            _, routes = film_catalog(self.server.project_root, self.server.production_manus)
+            if entry := routes.get(route):
+                self.send_media(*entry, head_only=True)
+                return
+        self.send_error(404)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--project-root", type=Path, default=REPO)
+    parser.add_argument("--production-manus", type=Path)
     options = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", options.port), StudioHandler) as server:
-        print(f"http://127.0.0.1:{server.server_port}", flush=True)
+    with ThreadingHTTPServer((options.host, options.port), StudioHandler) as server:
+        server.project_root = options.project_root.resolve()
+        server.production_manus = (options.production_manus or REPO / "docs/manus/camcraft").resolve()
+        print(f"http://{options.host}:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

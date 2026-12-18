@@ -9,20 +9,26 @@
 </head>
 <body>
   <header class="masthead">
-    <div><p class="brand">HELPCRAFT <span> / CAMCRAFT</span></p><h1>Röststudio</h1></div>
-    <a class="source" id="source" href="/manus/roughing.md" target="_blank" rel="noopener">Öppna hela manuset ↗</a>
+    <div><p class="brand">HELPCRAFT</p><h1>Röststudio</h1></div>
+    <div class="film-links">
+      <a class="source" id="source" target="_blank" rel="noopener" hidden>Öppna hela manuset ↗</a>
+      <a class="source" id="youtube" target="_blank" rel="noopener" hidden>Öppna på YouTube ↗</a>
+    </div>
   </header>
   <div class="workspace">
     <aside class="navigation" aria-label="Videor och kapitel">
       <h2>Videor</h2>
-      <nav id="videos" class="videos"></nav>
-      <h2>Kapitel</h2>
-      <nav id="chapters" class="chapters"></nav>
+      <nav id="videos" class="videos" aria-label="Filmer"></nav>
     </aside>
     <main>
       <section class="panel script-panel" aria-labelledby="chapter-title">
         <p id="timing" class="timing"></p>
         <h2 id="chapter-title">Läser manus…</h2>
+        <div id="chapter-picker" class="chapter-picker" hidden>
+          <label for="chapters">Kapitel</label>
+          <select id="chapters"></select>
+        </div>
+        <video id="movie" controls preload="none" playsinline hidden></video>
         <div class="sample-heading">
           <label for="sample">Röstprov</label>
           <button type="button" class="plain" id="reset">Återställ från manus</button>
@@ -51,6 +57,30 @@
           <option value="human">Egen speakerröst</option>
           <option value="synthetic">Syntetisk speakerröst</option>
         </select>
+        <h3>OpenAI-röstprov</h3>
+        <label for="openai-voice">Röst</label>
+        <select id="openai-voice">
+          <option value="marin">Marin</option>
+          <option value="cedar">Cedar</option>
+        </select>
+        <div id="openai-examples" hidden>
+          <p class="muted">AI-genererad röst från Sample Plate-demon.</p>
+          <audio id="openai-audio" controls preload="none" hidden aria-label="Spela upp OpenAI-röstprovet"></audio>
+          <details id="openai-video-box" hidden>
+            <summary>Se klippet med Marin</summary>
+            <video id="openai-video" controls preload="none" playsinline aria-label="Sample Plate med AI-genererad röst"></video>
+          </details>
+        </div>
+        <label for="openai-direction">Röstinstruktion</label>
+        <textarea id="openai-direction" rows="4" spellcheck="false" lang="en" maxlength="2000"></textarea>
+        <button type="button" class="plain copy-text" data-copy="openai-direction">Kopiera instruktionen</button>
+        <label for="openai-text">Text att läsa upp</label>
+        <textarea id="openai-text" rows="4" spellcheck="false" lang="en" maxlength="999"></textarea>
+        <button type="button" class="plain copy-text" data-copy="openai-text">Kopiera provtexten</button>
+        <p id="openai-status" class="muted" role="status">Kopiera instruktionen och provtexten till fälten Vibe och Script för att skapa ett nytt prov.</p>
+        <div class="actions">
+          <a class="source" href="https://www.openai.fm/" target="_blank" rel="noopener noreferrer">Öppna OpenAI.fm ↗</a>
+        </div>
         <h3>Syntetiskt röstprov</h3>
         <label for="voice">Röst på den här enheten</label>
         <select id="voice" aria-describedby="voice-help"></select>
