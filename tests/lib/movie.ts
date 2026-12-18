@@ -26,7 +26,7 @@ import type { XY } from "./coords";
 // frame where the card starts to fade and ends the logo there. The .json carries the poster's place on
 // screen as `logo`.
 //
-// Voiceover: `voice(dir)` loads <dir>/durations.json (clip lengths, from scripts/voice-cedar.cjs), and
+// Voiceover: `voice(dir)` loads <dir>/durations.json (clip lengths, from scripts/voice-clips.cjs), and
 // `say(id)` starts the clip <dir>/<id>.mp3: it waits for the clip before (and a short gap), logs when this
 // one starts, and returns at once so the clicks run under the voice. Popups, the intro and the outro
 // hold until the voice has finished. The .json gets `voice: {dir, said: [[t, id]...], fadeAt, outroAt}`

@@ -25,7 +25,7 @@ Rough a pocket with controlled side engagement. The example uses the square rece
 
 ## Voiceover
 
-The movie is narrated in the Cedar voice (the CNC tooling video's voice), one clip per beat. The text is
+The movie is narrated by Kokoro's British voice `bm_george`, made on this machine (the `kokoro-tts` container, Kokoro-FastAPI on port 8880), one clip per beat. The text is
 [`script.json`](../../../../tests/fixtures/voice/deepdive-adaptive/script.json); the spec plays a clip with
 `d.say(id)` and waits for it before the next one, so the picture never runs ahead of the voice, and popups stay
 up until their clip has ended. The mp4 step mixes the clips in at the times the spec logged.
@@ -56,6 +56,7 @@ up until their clip has ended. The mp4 step mixes the clips in at the times the 
 Make the clips first (a clip already there is kept; delete it to make it again), then record:
 
 ```sh
-OPENAI_API_KEY=… node scripts/voice-cedar.cjs tests/fixtures/voice/deepdive-adaptive   # or without the key: the openai.fm page
+docker run -d --name kokoro-tts --restart unless-stopped -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest   # once
+node scripts/voice-clips.cjs tests/fixtures/voice/deepdive-adaptive
 scripts/help-movie.sh v0.30.0 deepdive-adaptive deepdive-adaptive
 ```

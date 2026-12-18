@@ -1,16 +1,14 @@
 #!/usr/bin/env node
-// scripts/voice-cedar.cjs tests/fixtures/voice/<name>: make the voice clips of a narrated help movie.
+// scripts/voice-clips.cjs tests/fixtures/voice/<name>: make the voice clips of a narrated help movie.
 //
-// <dir>/script.json: {voice, prompt, lines: [[id, text]...]}. Each line becomes <dir>/<id>.mp3, spoken by
-// the voice on openai.fm (the same route as the CNC tooling video's Cedar narration), with the silence
-// at both ends trimmed. A clip already there is kept: delete it to make it again (after changing its text,
+// <dir>/script.json: {engine, voice, speed, prompt, lines: [[id, text]...]}. Each line becomes <dir>/<id>.mp3,
+// with the silence at both ends trimmed. engine "kokoro": the local Kokoro-FastAPI server (docker container
+// kokoro-tts, http://127.0.0.1:8880/v1, or VOICE_URL), voice e.g. bm_george; nothing leaves the machine.
+// engine "openai": the OpenAI voices (Cedar, as in the CNC tooling video), see below. A clip already there is kept: delete it to make it again (after changing its text,
 // or when a take sounds wrong). Then <dir>/durations.json gets every clip's length, which the spec reads
 // (tests/lib/movie.ts say()), and <dir>/takes.json the text each clip was made from, so a changed line shows.
 // With OPENAI_API_KEY set the clips come from the OpenAI API (gpt-4o-mini-tts, the same voices and the same
 // prompt as instructions); without it from the openai.fm demo page, which refuses (429) when asked too often.
-// With VOICE_URL set (a local OpenAI-style server, e.g. Kokoro-FastAPI: http://127.0.0.1:8880/v1) they come
-// from there, with VOICE (e.g. af_heart), VOICE_MODEL (default kokoro) and VOICE_SPEED (default 1): no key,
-// nothing leaves the machine.
 // Run from the repo root, with Chromium at /usr/bin/chromium and tests/node_modules installed.
 const { readFileSync, writeFileSync, existsSync, unlinkSync } = require("node:fs");
 const { join, resolve } = require("node:path");
@@ -30,19 +28,19 @@ function finish(raw, id, text) {
   const trim = "silenceremove=start_periods=1:start_threshold=-50dB:start_silence=0.05";
   ffmpeg("-i", raw, "-af", `${trim},areverse,${trim},areverse`, "-c:a", "libmp3lame", "-q:a", "2", join(dir, `${id}.mp3`));
   unlinkSync(raw);
-  takes[id] = text;
+  takes[id] = `${script.voice}: ${text}`;
   writeFileSync(takesFile, JSON.stringify(takes, null, 1) + "\n");
   console.log(`${id}: ${seconds(join(dir, `${id}.mp3`)).toFixed(2)} s`);
 }
 
 async function viaApi(todo) {
-  const local = process.env.VOICE_URL;
+  const local = script.engine === "kokoro" && (process.env.VOICE_URL || "http://127.0.0.1:8880/v1");
   for (const [id, text] of todo) {
     const r = local
       ? await fetch(`${local.replace(/\/$/, "")}/audio/speech`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: process.env.VOICE_MODEL || "kokoro", voice: process.env.VOICE || "af_heart",
-          input: text, speed: +(process.env.VOICE_SPEED || 1), response_format: "mp3" }),
+        body: JSON.stringify({ model: "kokoro", voice: script.voice, input: text, speed: script.speed ?? 1,
+          response_format: "mp3" }),
       })
       : await fetch("https://api.openai.com/v1/audio/speech", {
         method: "POST",
@@ -59,10 +57,10 @@ async function viaApi(todo) {
 
 (async () => {
   for (const [id, text] of script.lines)
-    if (existsSync(join(dir, `${id}.mp3`)) && takes[id] !== undefined && takes[id] !== text)
-      console.log(`${id}: the text changed since this clip was made: delete ${id}.mp3 to make it again`);
+    if (existsSync(join(dir, `${id}.mp3`)) && takes[id] !== undefined && takes[id] !== `${script.voice}: ${text}`)
+      console.log(`${id}: the text or voice changed since this clip was made: delete ${id}.mp3 to make it again`);
   const todo = script.lines.filter(([id]) => !existsSync(join(dir, `${id}.mp3`)));
-  if (todo.length && (process.env.VOICE_URL || process.env.OPENAI_API_KEY)) await viaApi(todo);
+  if (todo.length && (script.engine === "kokoro" || process.env.OPENAI_API_KEY)) await viaApi(todo);
   else if (todo.length) {
     const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--no-sandbox"] });
     try {

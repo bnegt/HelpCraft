@@ -14,7 +14,7 @@ export const whatWhen = (what: string, when: string) => `${what}<br><i>When:</i>
 
 /**
  * The deep dive's start: intro card, 125 % interface, its ribbon button. With `voice` (a folder under
- * fixtures/voice, scripts/voice-cedar.cjs) the movie is narrated: the clips "intro", "scale" and "what"
+ * fixtures/voice, scripts/voice-clips.cjs) the movie is narrated: the clips "intro", "scale" and "what"
  * play on the card, on the scale step and on the ribbon click; `say(id)` plays the others.
  */
 export async function beginDeepDive(page: Page, name: string, title: string, ribbon: XY, chapters = 7, voice?: string) {
