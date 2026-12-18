@@ -8,6 +8,9 @@
 // (tests/lib/movie.ts say()), and <dir>/takes.json the text each clip was made from, so a changed line shows.
 // With OPENAI_API_KEY set the clips come from the OpenAI API (gpt-4o-mini-tts, the same voices and the same
 // prompt as instructions); without it from the openai.fm demo page, which refuses (429) when asked too often.
+// With VOICE_URL set (a local OpenAI-style server, e.g. Kokoro-FastAPI: http://127.0.0.1:8880/v1) they come
+// from there, with VOICE (e.g. af_heart), VOICE_MODEL (default kokoro) and VOICE_SPEED (default 1): no key,
+// nothing leaves the machine.
 // Run from the repo root, with Chromium at /usr/bin/chromium and tests/node_modules installed.
 const { readFileSync, writeFileSync, existsSync, unlinkSync } = require("node:fs");
 const { join, resolve } = require("node:path");
@@ -33,14 +36,21 @@ function finish(raw, id, text) {
 }
 
 async function viaApi(todo) {
+  const local = process.env.VOICE_URL;
   for (const [id, text] of todo) {
-    const r = await fetch("https://api.openai.com/v1/audio/speech", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: script.voice.toLowerCase(), input: text,
-        instructions: script.prompt, response_format: "mp3" }),
-    });
-    if (!r.ok) throw Error(`${id}: OpenAI API ${r.status}: ${(await r.text()).slice(0, 300)}`);
+    const r = local
+      ? await fetch(`${local.replace(/\/$/, "")}/audio/speech`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: process.env.VOICE_MODEL || "kokoro", voice: process.env.VOICE || "af_heart",
+          input: text, speed: +(process.env.VOICE_SPEED || 1), response_format: "mp3" }),
+      })
+      : await fetch("https://api.openai.com/v1/audio/speech", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "gpt-4o-mini-tts", voice: script.voice.toLowerCase(), input: text,
+          instructions: script.prompt, response_format: "mp3" }),
+      });
+    if (!r.ok) throw Error(`${id}: speech API ${r.status}: ${(await r.text()).slice(0, 300)}`);
     const raw = join(dir, `${id}.raw.mp3`);
     writeFileSync(raw, Buffer.from(await r.arrayBuffer()));
     finish(raw, id, text);
@@ -52,7 +62,7 @@ async function viaApi(todo) {
     if (existsSync(join(dir, `${id}.mp3`)) && takes[id] !== undefined && takes[id] !== text)
       console.log(`${id}: the text changed since this clip was made: delete ${id}.mp3 to make it again`);
   const todo = script.lines.filter(([id]) => !existsSync(join(dir, `${id}.mp3`)));
-  if (todo.length && process.env.OPENAI_API_KEY) await viaApi(todo);
+  if (todo.length && (process.env.VOICE_URL || process.env.OPENAI_API_KEY)) await viaApi(todo);
   else if (todo.length) {
     const browser = await chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--no-sandbox"] });
     try {
