@@ -32,7 +32,7 @@ up until their clip has ended. The mp4 step mixes the clips in at the times the 
 
 | Clip | Text |
 |---|---|
-| `intro` | This is a deep dive into 2D Adaptive in CamCraft: every setting on its page, what it changes, and when you'd reach for it. |
+| `intro` | This is a deep dive into 2D Adaptive in CamCraft: every setting on its page, what it changes, and when to use it. |
 | `scale` | First, I press Control and equals. The interface scales to a hundred and twenty-five percent, so the Properties pane is easier to read. |
 | `what` | 2D Adaptive is a roughing operation. Instead of fixed rings, it plans a path that keeps the side load on the tool steady, so the cutter never gets buried in a corner. It picks like a pocket: a floor face, or a closed chain. |
 | `top` | The top of the page is the same for every operation: the tool, the coolant, what the operation works from, its setup, and a status line that tells you whether the path is up to date. |
