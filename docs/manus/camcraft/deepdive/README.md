@@ -9,7 +9,8 @@ The manus and the movie say the same things; the movie is recorded from the manu
 | 1 | [Face](1-face.md) | `docs/help/deepdive-face.mp4` | `tests/deepdive-face.spec.ts` |
 | 2 | 2D Contour | — | — |
 | 3 | 2D Pocket | — | — |
-| … | Slot, Trace, 2D Adaptive, 2D Offset, Engrave, Chamfer, Circular, Thread, Trochoid, Undercut, V-Carve | | |
+| 6 | [2D Adaptive](6-adaptive.md), narrated | `docs/help/deepdive-adaptive.mp4` | `tests/deepdive-adaptive.spec.ts` |
+| … | Slot, Trace, 2D Offset, Engrave, Chamfer, Circular, Thread, Trochoid, Undercut, V-Carve | | |
 
 ## The setting
 

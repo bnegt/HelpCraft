@@ -8,6 +8,10 @@
   The animated logo (tests/fixtures/camcraft-logo.mp4) is played over it here, not in the page: a
   logo played in the page loses frames while the app is busy. It ends where the card starts to fade, found
   in the video itself (the first frame where the poster's area changes), and fades out with the card.
+- voice: a narrated movie (tests/lib/movie.ts say()): `dir` under tests/fixtures/voice, `said` [[t, id]...]
+  in the page's clock. Each clip <dir>/<id>.mp3 goes in at its time, moved like the picture by the start
+  and the cuts, and shifted by how far the video's clock lags the page's: measured at the intro card's
+  fade (`fadeAt`), where both are known. The voice is levelled to -16 LUFS for YouTube.
 The movie's YouTube title and description (docs/help/<name>.youtube.md, scripts/youtube-upload.py)
 go into the new mp4 as its title and description tags, so a re-recorded movie keeps its text.
 """
@@ -42,10 +46,41 @@ movie = ";".join(parts) + ";" + "".join(f"[s{i}]" for i in range(len(keep))) + f
 def run(*args, **kw):
     return subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *args], check=True, **kw)
 
+def out_time(t):
+    """A time in the page's clock -> the same moment in the mp4 (before the video-lag shift)."""
+    pos = 0.0
+    for a, b in keep:
+        b = b if b is not None else float("inf")
+        if t < a: return pos
+        if t <= b: return pos + t - a
+        pos += b - a
+    return pos
+
+def add_voice(fade=None):
+    """Mix the narration into the mp4 just made (the picture is copied, not encoded again)."""
+    v = j.get("voice")
+    if not v: return
+    vdir = LOGO.parent / "voice" / v["dir"]
+    lag = fade - out_time(v["fadeAt"]) if fade is not None and v.get("fadeAt") else 0.0
+    ins, chains = [], []
+    for i, (t, cid) in enumerate(v["said"]):
+        at = max(0.0, out_time(t) + lag)
+        ins += ["-i", str(vdir / f"{cid}.mp3")]
+        chains.append(f"[{i + 1}:a]aresample=48000,adelay={int(at * 1000)}:all=1[a{i}]")
+    n = len(v["said"])
+    graph = ";".join(chains) + ";" + "".join(f"[a{i}]" for i in range(n)) + \
+        f"amix=inputs={n}:normalize=0:dropout_transition=0,apad,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]"
+    tmp = mp4.with_suffix(".voice.mp4")
+    run("-i", str(mp4), *ins, "-filter_complex", graph, "-map", "0:v", "-map", "[a]", "-shortest",
+        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", *TAGS, str(tmp))
+    tmp.replace(mp4)
+    print(f"{base}: {n} voice clips mixed in, video lag {lag:+.2f} s")
+
 logo = j.get("logo")
 if not logo:
     run("-i", str(webm), "-filter_complex", movie + "[v]", "-map", "[v]",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", *TAGS, str(mp4))
+    add_voice()
     sys.exit()
 
 # Where the card starts to fade: the poster's area is still until then (the card covers the cursor).
@@ -78,3 +113,4 @@ graph = (movie + "[m];" + anim + ";"
 run("-i", str(webm), "-i", str(LOGO), "-filter_complex", graph, "-map", "[v]",
     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", *TAGS, str(mp4))
 print(f"{base}: logo {max(0.0, logo_at):.2f}-{fade:.2f} s, card fades at {fade:.2f} s")
+add_voice(fade)

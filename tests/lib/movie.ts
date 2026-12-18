@@ -25,6 +25,12 @@ import type { XY } from "./coords";
 // a long setup. The mp4 step plays fixtures/camcraft-logo.mp4 over the poster instead: it finds the
 // frame where the card starts to fade and ends the logo there. The .json carries the poster's place on
 // screen as `logo`.
+//
+// Voiceover: `voice(dir)` loads <dir>/durations.json (clip lengths, from scripts/voice-cedar.cjs), and
+// `say(id)` starts the clip <dir>/<id>.mp3: it waits for the clip before (and a short gap), logs when this
+// one starts, and returns at once so the clicks run under the voice. Popups, the intro and the outro
+// hold until the voice has finished. The .json gets `voice: {dir, said: [[t, id]...], fadeAt, outroAt}`
+// and the mp4 step mixes the clips in at those times (moved like the picture by the cuts).
 
 const BG = "#16191f";
 const FIX = path.join(__dirname, "..", "fixtures");
@@ -39,7 +45,36 @@ export class Movie {
   private cut: [number, number] | undefined;
   private cuts: [number, number][] = [];
   private logo: { x: number; y: number; size: number } | undefined;
+  private voiceDir = "";
+  private clips: Record<string, number> = {};
+  private said: [number, string][] = [];
+  private speechEnd = 0;
+  private fadeAt = 0;
+  private outroAt = 0;
   constructor(readonly page: Page) {}
+
+  /** Narrate from <dir>: its durations.json gives each clip's length in seconds. */
+  voice(dir: string) {
+    this.voiceDir = dir;
+    this.clips = JSON.parse(fs.readFileSync(path.join(dir, "durations.json"), "utf8"));
+  }
+
+  /** Start clip `id` once the one before has finished; returns as it starts. */
+  async say(id: string, gapMs = 350) {
+    if (!this.voiceDir) return;
+    const len = this.clips[id];
+    if (len === undefined) throw new Error(`no voice clip ${id} in ${this.voiceDir}`);
+    const wait = (this.speechEnd - this.now()) * 1000 + gapMs;
+    if (this.said.length && wait > 0) await this.page.waitForTimeout(wait);
+    this.said.push([+this.now().toFixed(2), id]);
+    this.speechEnd = this.now() + len;
+  }
+
+  /** What is left of the clip that is playing, in ms. */
+  speechLeft() { return Math.max(0, (this.speechEnd - this.now()) * 1000); }
+
+  /** Wait until the voice has finished, then `ms` more. */
+  async hush(ms = 0) { await this.page.waitForTimeout(this.speechLeft() + ms); }
 
   /** Call first thing in the test, before open(): the video's zero is close to this. */
   static start(page: Page) { return new Movie(page); }
@@ -132,7 +167,7 @@ export class Movie {
    * `during` runs while the card is up; the cut drops that stretch. The card then holds long enough
    * for the whole logo (the mp4 step plays it, ending where the card starts to fade) and at least `ms`.
    */
-  async intro(title: string, sub: string, ms = 3_500, during?: () => Promise<void>) {
+  async intro(title: string, sub: string, ms = 3_500, during?: () => Promise<void>, voice?: string) {
     await this.card(title, sub, "intro", true);
     this.introAt = this.now();
     this.logo = await this.page.evaluate(() => {
@@ -144,19 +179,23 @@ export class Movie {
       const from = this.introAt + 0.4, to = this.now();
       if (to - from > 1) this.cut = [+from.toFixed(2), +to.toFixed(2)];
     }
+    if (voice) await this.say(voice);
     // After a long setup the video's clock lags this one (about 1.2 s measured), which shortens the
     // card in the movie: hold 1.5 s extra then, so it still outlasts the logo.
-    await this.page.waitForTimeout(Math.max(ms, LOGO_MS) + (this.cut ? 1_500 : 300));
+    await this.page.waitForTimeout(Math.max(ms, LOGO_MS, this.speechLeft() + 400) + (this.cut ? 1_500 : 300));
     await this.page.evaluate(() => document.querySelector(".hc-card.intro")?.classList.add("fade-out"));
+    this.fadeAt = this.now();
     await this.page.waitForTimeout(300);
     await this.page.evaluate(() => document.querySelector(".hc-card.intro")?.remove());
   }
 
   /** Closing card: fades in and stays until the page closes, the video's last frame. */
-  async outro(title: string, sub: string, ms = 4_000) {
+  async outro(title: string, sub: string, ms = 4_000, voice?: string) {
     await this.caption("", "", 0);
     await this.card(title, sub, "fade-in");
-    await this.page.waitForTimeout(ms);
+    this.outroAt = this.now();
+    if (voice) await this.say(voice);
+    await this.page.waitForTimeout(Math.max(ms, this.speechLeft() + 1_200));
   }
 
   /** Caption banner; empty text hides it. */
@@ -194,7 +233,7 @@ export class Movie {
         + (note ? `<p>${note}</p>` : "");
       document.body.appendChild(p);
     }, { heading, rows, note: opts.note ?? "", where, width: opts.width ?? 0 });
-    await this.page.waitForTimeout(opts.ms ?? 6_000);
+    await this.page.waitForTimeout(Math.max(opts.ms ?? 6_000, this.speechLeft() + 700));
     await this.page.evaluate(() => document.getElementById("hc-pop")?.remove());
   }
 
@@ -247,7 +286,11 @@ export class Movie {
     const webm = path.join(dir, `${name}.webm`);
     await video.saveAs(webm);
     // +0.15 s: the card is in the DOM but the next compositor frame shows it.
-    fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({ introAt: +(this.introAt + 0.15).toFixed(2), cut: this.cut, cuts: this.cuts, logo: this.logo }));
+    fs.writeFileSync(path.join(dir, `${name}.json`), JSON.stringify({
+      introAt: +(this.introAt + 0.15).toFixed(2), cut: this.cut, cuts: this.cuts, logo: this.logo,
+      ...(this.voiceDir ? { voice: { dir: path.basename(this.voiceDir), said: this.said,
+        fadeAt: +this.fadeAt.toFixed(2), outroAt: +this.outroAt.toFixed(2) } } : {}),
+    }));
     console.log(`help movie: ${webm}`);
   }
 }
