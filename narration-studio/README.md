@@ -27,3 +27,18 @@ uv pip install --python .venv/bin/python 'piper-tts==1.9.2'
 ```
 
 [Dokumentation för Piper](https://github.com/OHF-Voice/piper1-gpl)
+
+## Kokoro, lokalt i Docker
+
+Kokoros engelska röster (till exempel `bm_george`, som läser Deep dive · 2D Adaptive) kommer med i
+röstmenyn när containern `kokoro-tts` svarar på port 8880. Den kör på processorn, så grafikkortet
+är ledigt för Strata eller Ollama. Texten lämnar inte datorn.
+
+```sh
+docker run -d --name kokoro-tts --restart unless-stopped -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest
+python3 narration-studio/serve.py
+```
+
+En annan adress anges med `KOKORO_URL` (standard `http://127.0.0.1:8880/v1`). Videon
+**Deep dive · 2D Adaptive** läses direkt från `tests/fixtures/voice/deepdive-adaptive/script.json`,
+ett kapitel per klipp, tidsatt efter klippen. Filmens klipp görs med `scripts/voice-clips.cjs`.

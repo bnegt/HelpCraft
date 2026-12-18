@@ -3,8 +3,12 @@
 import argparse
 from io import BytesIO
 import json
+import os
 import re
 from threading import Lock
+import time
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 import wave
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,6 +23,11 @@ VOICE_CHOICES = (
     {"id": "en_GB-alba-medium", "name": "Alba", "lang": "en-GB"},
 )
 MANUSCRIPTS = STUDIO.parent / "docs" / "manus" / "camcraft"
+VOICE_SCRIPTS = STUDIO.parent / "tests" / "fixtures" / "voice"
+# Kokoro-FastAPI (docker container kokoro-tts): its English voices join the list while it answers.
+KOKORO_URL = os.environ.get("KOKORO_URL", "http://127.0.0.1:8880/v1").rstrip("/")
+KOKORO_RATE = 24000
+KOKORO_CACHE = {"at": 0.0, "voices": []}
 FILES = {
     "/": (STUDIO / "index.html", "text/html"),
     "/app.css": (STUDIO / "app.css", "text/css"),
@@ -28,18 +37,73 @@ FILES = {
 }
 
 
+def kokoro_voices():
+    """Kokoro's English voices (a = American, b = British), asked again at most every 30 s."""
+    if time.monotonic() - KOKORO_CACHE["at"] > 30:
+        try:
+            with urlopen(KOKORO_URL + "/audio/voices", timeout=1.5) as response:
+                listed = json.load(response)["voices"]
+            KOKORO_CACHE["voices"] = [
+                {"id": "kokoro:" + v["id"], "name": v["id"], "lang": "en-US" if v["id"][0] == "a" else "en-GB",
+                 "engine": "Kokoro"}
+                for v in listed if v["id"][:1] in "ab" and v["id"][1:2] in "fm" and "_v0" not in v["id"]
+            ]
+        except (OSError, URLError, ValueError, KeyError):
+            KOKORO_CACHE["voices"] = []
+        KOKORO_CACHE["at"] = time.monotonic()
+    return KOKORO_CACHE["voices"]
+
+
 def installed_voices():
     try:
         import piper_tts
+        piper = [
+            {**choice, "engine": "Piper"} for choice in VOICE_CHOICES
+            if all((VOICE_DIR / (choice["id"] + suffix)).is_file() for suffix in (".onnx", ".onnx.json"))
+        ]
     except ImportError:
-        return []
-    return [
-        choice for choice in VOICE_CHOICES
-        if all((VOICE_DIR / (choice["id"] + suffix)).is_file() for suffix in (".onnx", ".onnx.json"))
-    ]
+        piper = []
+    return piper + kokoro_voices()
+
+
+def kokoro_narrate(voice_id, paragraphs, rate, pause_ms):
+    """Each paragraph from Kokoro as raw 16-bit PCM at 24 kHz, joined with pause_ms of silence."""
+    audio = BytesIO()
+    with wave.open(audio, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(KOKORO_RATE)
+        for index, paragraph in enumerate(paragraphs):
+            if index:
+                wav.writeframesraw(bytes(KOKORO_RATE * pause_ms // 1000 * 2))
+            body = json.dumps({"model": "kokoro", "voice": voice_id.removeprefix("kokoro:"), "input": paragraph,
+                               "speed": rate, "response_format": "pcm", "stream": False}).encode()
+            request = Request(KOKORO_URL + "/audio/speech", data=body, headers={"Content-Type": "application/json"})
+            with urlopen(request, timeout=120) as response:
+                wav.writeframesraw(response.read())
+    return audio.getvalue()
+
+
+def voice_manuscript(name):
+    """A narrated movie's script.json (scripts/voice-clips.cjs) as a manuscript: one chapter per clip,
+    timed by its clip when there is one."""
+    folder = VOICE_SCRIPTS / name
+    script = json.loads((folder / "script.json").read_text())
+    durations_file = folder / "durations.json"
+    durations = json.loads(durations_file.read_text()) if durations_file.is_file() else {}
+    clock, lines = 0.0, [f"# {name}", ""]
+    stamp = lambda t: f"{int(t // 60)}:{int(t % 60):02d}"
+    for clip, text in script["lines"]:
+        length = durations.get(clip, len(text.split()) / 2.6)
+        lines += [f"### {stamp(clock)}–{stamp(clock + length)} · {clip}", "", f"> {text}", "",
+                  f"Clip `{clip}.mp3` · {script.get('engine', '')} {script.get('voice', '')}", ""]
+        clock += length + 0.35
+    return "\n".join(lines).encode()
 
 
 def narrate(voice_id, paragraphs, rate, pause_ms):
+    if voice_id.startswith("kokoro:"):
+        return kokoro_narrate(voice_id, paragraphs, rate, pause_ms)
     from piper_tts import PiperVoice, SynthesisConfig
 
     config = SynthesisConfig(length_scale=1 / rate, sentence_silence=0.15)
@@ -100,7 +164,7 @@ class StudioHandler(BaseHTTPRequestHandler):
         paragraphs = [line.strip() for line in re.split(r"\n\s*\n", text) if line.strip()]
         try:
             content = narrate(voice_id, paragraphs, rate, pause_ms)
-        except (OSError, RuntimeError, wave.Error):
+        except (OSError, RuntimeError, wave.Error, URLError):
             self.send_error(500, "Voice generation failed")
             return
         self.send_content(content, "audio/wav")
@@ -109,6 +173,10 @@ class StudioHandler(BaseHTTPRequestHandler):
         route = urlsplit(self.path).path
         if route == "/api/voices":
             self.send_content(json.dumps(installed_voices()).encode(), "application/json")
+            return
+        voice_script = re.fullmatch(r"/manus/voice/([a-z0-9-]+)\.md", route)
+        if voice_script and (VOICE_SCRIPTS / voice_script[1] / "script.json").is_file():
+            self.send_content(voice_manuscript(voice_script[1]), "text/plain; charset=utf-8")
             return
         entry = FILES.get(route)
         if entry is None:

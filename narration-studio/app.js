@@ -1,6 +1,7 @@
 const projects = [
   { id: "roughing", title: "Video 1 · 3D roughing och finishing", runtime: "5:30" },
   { id: "tooling", title: "Video 2 · CNC tooling", runtime: "11:30" },
+  { id: "adaptive", title: "Deep dive · 2D Adaptive", runtime: "4:20", source: "/manus/voice/deepdive-adaptive.md" },
 ];
 const element = id => document.getElementById(id);
 const ui = Object.fromEntries([
@@ -83,7 +84,7 @@ function showChapter() {
     navButton(option.title, option.timing, index === chapterIndex, () => {
       if (index !== chapterIndex) selectChapter(project, index);
     })));
-  ui.source.href = "/manus/" + project.id + ".md";
+  ui.source.href = project.source ?? "/manus/" + project.id + ".md";
   ui.timing.textContent = chapter.timing;
   ui["chapter-title"].textContent = chapter.title;
   ui.sample.value = edits.get(chapterKey()) ?? chapter.narration.join("\n\n");
@@ -114,7 +115,7 @@ function showVoiceInfo() {
     : !chosen
       ? "Välj en röst för provlyssning."
       : chosen.piperId
-        ? "Piper, lokalt på datorn. Tonhöjd används för webbläsarröster."
+        ? chosen.engine + ", lokalt på datorn. Tonhöjd används för webbläsarröster."
         : chosen.localService
           ? "Lokal webbläsarröst."
           : "Den här rösten kan använda röstleverantörens nätverkstjänst.";
@@ -129,7 +130,7 @@ function updateVoices() {
   const preferred = ui.voice.value || profiles[project.id]?.voice;
   const placeholder = new Option(voices.length ? "Välj engelsk röst" : "Inga engelska röster tillgängliga", "");
   ui.voice.replaceChildren(placeholder, ...voices.map(voice =>
-    new Option(voice.name + " · " + voice.lang + (voice.piperId ? " · Piper" : voice.localService ? "" : " · nätverk"), voice.voiceURI)));
+    new Option(voice.name + " · " + voice.lang + (voice.piperId ? " · " + voice.engine : voice.localService ? "" : " · nätverk"), voice.voiceURI)));
   const match = voices.find(voice => voice.voiceURI === preferred);
   const localDefault = voices.find(voice => voice.localService);
   ui.voice.value = match?.voiceURI ?? (preferred ? "" : localDefault?.voiceURI ?? "");
@@ -387,7 +388,7 @@ window.addEventListener("pagehide", () => {
 
 try {
   const results = await Promise.all(projects.map(async item => {
-    const response = await fetch("/manus/" + item.id + ".md");
+    const response = await fetch(item.source ?? "/manus/" + item.id + ".md");
     if (!response.ok) throw new Error("Manuset kunde inte hämtas.");
     const chapters = parseManuscript(await response.text());
     if (!chapters.length) throw new Error("Manuset har inga tidsatta kapitel.");
@@ -397,8 +398,8 @@ try {
   try {
     const response = await fetch("/api/voices");
     if (response.ok) {
-      piperVoices = (await response.json()).map(({ id, name, lang }) => ({
-        voiceURI: "piper:" + id, name, lang, piperId: id, localService: true,
+      piperVoices = (await response.json()).map(({ id, name, lang, engine = "Piper" }) => ({
+        voiceURI: (id.startsWith("kokoro:") ? "" : "piper:") + id, name, lang, piperId: id, engine, localService: true,
       }));
     }
   } catch {
