@@ -9,7 +9,7 @@
  "heights": "am_eric: Heights sets where the cut starts and stops. Clearance Z is the safe travel plane above everything. Top and Bottom Z bound the cut, and Stepdown is the most the tool takes in one level.",
  "bottom": "am_eric: Down at Bottom Z, I set From to Selection, so the depth comes from the floor I picked: Z twelve, eight millimetres below the top of the part.",
  "passes": "am_eric: Passes is where the adaptive part lives. Method is Spiral or Trochoidal. Stock to leave keeps material on the walls for a finishing pass. And Optimal load is the side engagement, as a percentage of the tool diameter.",
- "spiral": "am_eric: Generate with the defaults. Spiral works outward through the pocket, in two levels down to Z twelve. The status line notes that the wall corners are rounded, to keep the load steady.",
+ "spiral": "am_eric: Generate with the defaults. Spiral works outward through the pocket, in two levels down to Z twelve. The wall corners are rounded slightly, to keep the load steady.",
  "zoom": "am_eric: Let's zoom in and hide the model, so both levels are easier to see.",
  "load": "am_eric: Now I'll raise Optimal load from about fifteen to twenty percent, and generate again.",
  "load-result": "am_eric: With more load, the passes sit further apart. That's fewer moves, about forty-three hundred instead of six thousand, but more force on the cutter. Choose the load from the tool, the material, and how stiff your machine is.",

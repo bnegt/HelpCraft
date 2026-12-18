@@ -1,18 +1,19 @@
 import { test } from "@playwright/test";
-import { beginDeepDive, point, VIDEO } from "./lib/deepdive";
+import { beginDeepDive, VIDEO } from "./lib/deepdive";
 import { clearingEntryAndFeeds, squarePocket, zoomSquarePocket } from "./lib/deepdive-clearing";
+import { passes125, props125, ribbon125 } from "./lib/v032";
 
 // A help movie, not a test: "Deep dive: 2D Adaptive", narrated. The voice is fixtures/voice/deepdive-adaptive
 // (Kokoro am_eric, run locally; the text is its script.json, made into clips by scripts/voice-clips.cjs); each d.say(id) plays one
-// clip, and the mp4 step mixes them in. Recorded against CamCraft v0.30.0 at 125 %:
-//   scripts/help-movie.sh v0.30.0 deepdive-adaptive deepdive-adaptive
+// clip, and the mp4 step mixes them in. Recorded against CamCraft v0.32.0 at 125 % (lib/v032.ts points):
+//   scripts/help-movie.sh v0.32.0 deepdive-adaptive deepdive-adaptive
 // The manus: docs/manus/camcraft/deepdive/6-adaptive.md.
 test.skip(!process.env.HELP_MOVIE, "set HELP_MOVIE=1 to record the help movie");
 test.use({ video: VIDEO });
 test.setTimeout(900_000);
 
 test("help movie: deep dive, 2D Adaptive", async ({ page }) => {
-  const d = await beginDeepDive(page, "deepdive-adaptive", "2D Adaptive", point(423, 105), 7, "deepdive-adaptive");
+  const d = await beginDeepDive(page, "deepdive-adaptive", "2D Adaptive", ribbon125.adaptive, 7, "deepdive-adaptive");
   await d.popup("2D Adaptive", [
     ["For", "Rough a pocket with controlled side engagement."],
     ["Picks", "A floor face, a closed chain, or suitable closed chains from a placed profile."],
@@ -22,13 +23,13 @@ test("help movie: deep dive, 2D Adaptive", async ({ page }) => {
   await d.top();
   await d.say("tool");
   await d.caption("Select the Ø6 mm flat end mill", "It leaves room for turns in the square recess", 1_700);
-  await d.go(1367, 236);
-  await d.go(1320, 294);
+  await d.go(props125.tool.x, props125.tool.y);
+  await d.go(props125.toolEm6.x, props125.toolEm6.y);
   await d.hush(300);
   await squarePocket(page, d);
 
   await d.step(4, "Method and optimal load");
-  await d.go(1300, 386);
+  await d.go(props125.passes.x, props125.passes.y);
   await d.say("passes");
   await d.popup("Passes · cutting pattern", [
     ["Method", "Spiral expands through the pocket. Trochoidal follows lanes with loops and cleans up the remaining corners."],
@@ -44,7 +45,7 @@ test("help movie: deep dive, 2D Adaptive", async ({ page }) => {
   await d.say("load");
   await d.caption("Raise <b>Optimal load</b> from 14.64% to 20%",
     "Compare the spacing at the same floor depth", 1_900);
-  await d.type(1350, 632, "20");
+  await d.type(passes125.optimalLoad.x, passes125.optimalLoad.y, "20");
   await d.hush(200);
   await d.generate("load", "The planner changes the path as radial engagement changes",
     "Choose the load with the cutter, material and setup in mind", "load-result");

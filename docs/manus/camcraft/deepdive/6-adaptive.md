@@ -1,6 +1,6 @@
 # Deep dive 6 · 2D Adaptive
 
-Rough a pocket with controlled side engagement. The example uses the square recess on the 2D test plate, a Ø6 flat end mill and CamCraft v0.30.0 at 125% UI scale.
+Rough a pocket with controlled side engagement. The example uses the square recess on the 2D test plate, a Ø6 flat end mill and CamCraft v0.32.0 at 125% UI scale.
 
 - [Movie](../../../help/deepdive-adaptive.mp4) · [Recording spec](../../../../tests/deepdive-adaptive.spec.ts)
 
@@ -42,7 +42,7 @@ up until their clip has ended. The mp4 step mixes the clips in at the times the 
 | `heights` | Heights sets where the cut starts and stops. Clearance Z is the safe travel plane above everything. Top and Bottom Z bound the cut, and Stepdown is the most the tool takes in one level. |
 | `bottom` | Down at Bottom Z, I set From to Selection, so the depth comes from the floor I picked: Z twelve, eight millimetres below the top of the part. |
 | `passes` | Passes is where the adaptive part lives. Method is Spiral or Trochoidal. Stock to leave keeps material on the walls for a finishing pass. And Optimal load is the side engagement, as a percentage of the tool diameter. |
-| `spiral` | Generate with the defaults. Spiral works outward through the pocket, in two levels down to Z twelve. The status line notes that the wall corners are rounded, to keep the load steady. |
+| `spiral` | Generate with the defaults. Spiral works outward through the pocket, in two levels down to Z twelve. The wall corners are rounded slightly, to keep the load steady. |
 | `zoom` | Let's zoom in and hide the model, so both levels are easier to see. |
 | `load` | Now I'll raise Optimal load from about fifteen to twenty percent, and generate again. |
 | `load-result` | With more load, the passes sit further apart. That's fewer moves, about forty-three hundred instead of six thousand, but more force on the cutter. Choose the load from the tool, the material, and how stiff your machine is. |
@@ -58,5 +58,5 @@ Make the clips first (a clip already there is kept; delete it to make it again),
 ```sh
 docker run -d --name kokoro-tts --restart unless-stopped -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest   # once
 node scripts/voice-clips.cjs tests/fixtures/voice/deepdive-adaptive
-scripts/help-movie.sh v0.30.0 deepdive-adaptive deepdive-adaptive
+scripts/help-movie.sh v0.32.0 deepdive-adaptive deepdive-adaptive
 ```

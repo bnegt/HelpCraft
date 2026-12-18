@@ -4,12 +4,13 @@ import path from "node:path";
 import { open, settle } from "./camcraft";
 import type { XY } from "./coords";
 import { Movie } from "./movie";
-import { setUp } from "./v030";
-import { head } from "./v030-ui125";
+import { props125, setUp } from "./v032";
 
 export const VIDEO = { mode: "on", size: { width: 1440, height: 900 } } as const;
 const RAW = { raw: true };
 export const point = (x: number, y: number): XY => ({ x, y });
+/** The CamCraft version being recorded: the build's slug in BASE_URL (…/v0.32.0/), as the movie's caption shows it. */
+export const version = () => process.env.BASE_URL?.match(/\/(v\d+\.\d+\.\d+)\/?$/)?.[1] ?? "main";
 export const whatWhen = (what: string, when: string) => `${what}<br><i>When:</i> ${when}`;
 
 /**
@@ -31,7 +32,7 @@ export async function beginDeepDive(page: Page, name: string, title: string, rib
 
   if (voice) await say("scale");
   await mv.caption("Press <b>Ctrl</b> + <b>=</b> for a larger Properties pane",
-    "CamCraft v0.30.0 · 125 % interface scale", 2_500);
+    `CamCraft ${version()} · 125 % interface scale`, 2_500);
   await page.keyboard.press("Control+Equal");
   await settle(page, 1_000);
   await mv.hush();
@@ -41,12 +42,13 @@ export async function beginDeepDive(page: Page, name: string, title: string, rib
   const caption = (text: string, sub: string, ms: number) => mv.caption(text, sub, ms);
   const go = (x: number, y: number, shift = false) => mv.go(point(x, y), { ...RAW, shift });
   const type = (x: number, y: number, value: string) => mv.typeInto(point(x, y), value, RAW);
-  const step = (n: number, heading: string) => mv.step(n, chapters, heading);
+  /** A new chapter: its badge, and the last caption cleared (it belonged to the chapter before). */
+  const step = async (n: number, heading: string) => { await mv.caption("", "", 0); await mv.step(n, chapters, heading); };
   /** Generate; with `voice`, that clip plays over the result and the caption holds until it ends. */
   const generate = async (label: string, caption: string, sub = "", voice?: string) => {
     await mv.caption("Click <b>Generate</b>", "", 700);
     // Gather the raw UI immediately after each Generate for review.
-    await mv.go(head.generate, RAW);
+    await mv.go(props125.generate, RAW);
     await settle(page, 2_500);
     await page.screenshot({ path: path.join(out, `${name}-${label}.png`) });
     if (voice) await say(voice);

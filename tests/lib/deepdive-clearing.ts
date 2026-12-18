@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
-import { settle } from "./camcraft";
 import type { beginDeepDive } from "./deepdive";
 import { scrollProps } from "./v030-ui125";
+import { geo125, heights125, props125, view125, zoomAt } from "./v032";
 
 type DeepDive = Awaited<ReturnType<typeof beginDeepDive>>;
 
@@ -20,12 +20,12 @@ export async function squarePocket(page: Page, d: DeepDive) {
   await d.say("pick");
   await d.caption("Choose <b>Faces</b> and click the square recess floor",
     "The highlight confirms the boundary of the area to clear", 2_000);
-  await d.go(1277, 500);
-  await d.go(621, 427);
+  await d.go(geo125.faces.x, geo125.faces.y);
+  await d.go(view125.squareFloor.x, view125.squareFloor.y);
   await d.hush(300);
 
   await d.step(3, "Heights and depth levels");
-  await d.go(1215, 386);
+  await d.go(props125.heights.x, props125.heights.y);
   await d.say("heights");
   await d.popup("Heights", [
     ["Tilted plane (3+2)", "Choose an indexed plane on a machine that supports it."],
@@ -37,26 +37,22 @@ export async function squarePocket(page: Page, d: DeepDive) {
   await d.say("bottom");
   await d.caption("Set <b>Bottom Z › From</b> to <b>Selection</b>",
     "The model top is Z 20 and the selected floor is Z 12", 1_800);
-  await d.go(1392, 644);
-  await d.go(1315, 833);
-  await d.go(1178, 816);
+  await d.go(heights125.bottomFrom.x, heights125.bottomFrom.y);
+  await d.go(heights125.selection.x, heights125.selection.y);
+  await d.go(props125.apply.x, props125.apply.y);
   await d.hush(300);
   await scrollProps(page, -8);
 }
 
 export async function zoomSquarePocket(page: Page, d: DeepDive) {
   await d.caption("Zoom into the recess and hide the model", "The cutting moves at both levels are easier to inspect", 1_600);
-  await page.mouse.move(621, 427, { steps: 24 });
-  for (let i = 0; i < 4; i++) {
-    await page.mouse.wheel(0, -85);
-    await settle(page, 180);
-  }
-  await d.go(273, 509);
+  await zoomAt(page, view125.squareFloor, 3, 250);
+  await d.go(view125.modelEye.x, view125.modelEye.y);
 }
 
 export async function clearingEntryAndFeeds(page: Page, d: DeepDive, title: string) {
   await d.step(5, "Entry and linking");
-  await d.go(1145, 417);
+  await d.go(props125.leadIn.x, props125.leadIn.y);
   await d.say("entry");
   await d.popup("Lead in / Lead out · entry", [
     ["Entry Type", "Plunge enters vertically, Ramp slopes down, Helix spirals and Arc uses a curved entry where it fits."],
@@ -74,7 +70,7 @@ export async function clearingEntryAndFeeds(page: Page, d: DeepDive, title: stri
   await scrollProps(page, -18);
 
   await d.step(6, title);
-  await d.go(1260, 417);
+  await d.go(props125.feeds.x, props125.feeds.y);
   await d.say("feeds");
   await d.feeds();
 }
