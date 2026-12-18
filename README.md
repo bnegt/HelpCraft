@@ -47,7 +47,7 @@ scripts/solidcraft-movie.sh                           # record the "make a squar
 scripts/solidcraft-desktop-movie.sh                   # the SolidCraft Christmas tree plugin movie, from the desktop app (Xvfb)
 scripts/split-movie.sh side-by-side                   # CamCraft and SolidCraft side by side (issue 19); also quick-tip-auto-regenerate
 scripts/plate3d-movie.sh                              # CamCraft 3D roughing and finishing on the Sample Plate (issue 21), from the desktop app
-node scripts/voice-clips.cjs tests/fixtures/voice/deepdive-adaptive   # the voice clips of a narrated movie (local Kokoro, am_eric)
+node scripts/voice-clips.cjs tests/fixtures/voice/deepdive-adaptive   # the voice clips of a narrated movie (local Kokoro; am_eric is the house voice)
 scripts/help-movie.sh v0.30.0 deepdive-adaptive deepdive-adaptive  # Deep dive: 2D Adaptive, narrated; mixes the clips in
 ```
 

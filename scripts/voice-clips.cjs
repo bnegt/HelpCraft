@@ -16,7 +16,8 @@ const { execFileSync } = require("node:child_process");
 const { chromium } = require(resolve("tests/node_modules/playwright"));
 
 const dir = resolve(process.argv[2] || "tests/fixtures/voice/deepdive-adaptive");
-const script = JSON.parse(readFileSync(join(dir, "script.json"), "utf8"));
+// The house voice: Kokoro's am_eric, for every narrated movie unless its script.json names another.
+const script = { engine: "kokoro", voice: "am_eric", ...JSON.parse(readFileSync(join(dir, "script.json"), "utf8")) };
 const takesFile = join(dir, "takes.json");
 const takes = existsSync(takesFile) ? JSON.parse(readFileSync(takesFile, "utf8")) : {};
 

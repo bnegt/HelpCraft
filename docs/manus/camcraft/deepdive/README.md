@@ -29,3 +29,11 @@ The manus and the movie say the same things; the movie is recorded from the manu
 3. Per tab, a popup with every setting: **what it does**, then **When** to use it.
 4. The settings that change the toolpath you can see are changed and generated again, each with what to look for.
 5. A last popup: when to change what.
+
+## Voiceover
+
+Narrated deep dives use one voice: Kokoro's **`am_eric`**, made on this machine (the `kokoro-tts` container,
+Kokoro-FastAPI on port 8880; nothing leaves the machine). The lines go in
+`tests/fixtures/voice/<movie>/script.json`, one per beat; `scripts/voice-clips.cjs` makes the clips (am_eric
+unless the file names another voice), the spec plays each with `d.say(id)`, and `scripts/help-movie.sh`
+mixes them in. 2D Adaptive is the first: [6-adaptive.md](6-adaptive.md).

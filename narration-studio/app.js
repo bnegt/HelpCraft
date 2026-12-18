@@ -188,7 +188,8 @@ function updateVoices() {
   ui.voice.replaceChildren(placeholder, ...voices.map(voice =>
     new Option(voice.name + " · " + voice.lang + (voice.piperId ? " · " + voice.engine : voice.localService ? "" : " · nätverk"), voice.voiceURI)));
   const match = voices.find(voice => voice.voiceURI === preferred);
-  const localDefault = voices.find(voice => voice.localService);
+  // The house voice (Kokoro am_eric) when it is there, else the first local voice.
+  const localDefault = voices.find(voice => voice.voiceURI === "kokoro:am_eric") ?? voices.find(voice => voice.localService);
   ui.voice.value = match?.voiceURI ?? (preferred ? "" : localDefault?.voiceURI ?? "");
   showVoiceInfo();
 }

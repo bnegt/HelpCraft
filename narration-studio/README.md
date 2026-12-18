@@ -46,9 +46,10 @@ uv pip install --python .venv/bin/python 'piper-tts==1.9.2'
 
 ## Kokoro, lokalt i Docker
 
-Kokoros engelska röster (till exempel `bm_george`, som läste Deep dive · 2D Adaptive först; nu läser `am_eric` den) kommer med i
+Kokoros engelska röster kommer med i
 röstmenyn när containern `kokoro-tts` svarar på port 8880 (`KOKORO_URL`, standard
-`http://127.0.0.1:8880/v1`). Den kör på processorn, så grafikkortet är ledigt. Texten lämnar inte datorn.
+`http://127.0.0.1:8880/v1`). Standardrösten för berättade filmer är `am_eric`, och den är förvald
+när den finns. Den kör på processorn, så grafikkortet är ledigt. Texten lämnar inte datorn.
 
 ```sh
 docker run -d --name kokoro-tts --restart unless-stopped -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest
