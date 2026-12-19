@@ -2,7 +2,7 @@
 
 **Title** — CamCraft Deep Dive: 2D Chamfer, every setting explained
 
-**Runtime** — 2:11
+**Runtime** — 2:08
 
 **Demo** — Use the [2D sample plate](../../../../tests/fixtures/ops-plate.obj), box stock fitted with zero margin and the CM-1000-90 chamfer mill. The nominal top is Z 20 mm. These settings were checked in CamCraft v0.32.0. Use the latest stable build for filming.
 
