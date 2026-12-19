@@ -2,7 +2,7 @@
 
 **Title** — CamCraft Deep Dive: Circular, every setting explained
 
-**Runtime** — 2:21
+**Runtime** — 2:18
 
 **Demo** — Use the [2D sample plate](../../../../tests/fixtures/ops-plate.obj), box stock fitted with zero margin and the EM-0600-4FL flat end mill. Prepare the hole at X 40, Y −20 for the [Thread episode](11-thread.md). The settings were checked in CamCraft v0.32.0. Use the latest stable build for filming.
 

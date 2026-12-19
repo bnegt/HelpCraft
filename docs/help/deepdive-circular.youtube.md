@@ -3,9 +3,10 @@ title: CamCraft Deep Dive: Circular, every setting explained
 thumb_title: Circular
 thumb_sub: Geometry, entry and stepdown
 playlist: CamCraft help
-video_id: DcHOwTsBgFc
-sha256: 3dbb3471b42dcbac5ac6266136f5e8e1840aa0496f86dfe11d01ddb941723217
+video_id: RVlGtD11Fa0
+sha256: 4a430184f371890280de778049c0189a72f384fdcc20ed6c8667c79d27ffee02
 uploaded: 2026-12-19
+previous: DcHOwTsBgFc
 ---
 Geometry, entry and stepdown on the sample plate. Recorded in CamCraft v0.32.0.
 

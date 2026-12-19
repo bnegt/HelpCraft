@@ -3,9 +3,10 @@ title: CamCraft Deep Dive: 2D Chamfer, every setting explained
 thumb_title: 2D Chamfer
 thumb_sub: Width, angle and tip offset
 playlist: CamCraft help
-video_id: KDNc7J_9IbA
-sha256: 5290d8153756176d884cdabe8b6b4bf29929aecf84ffed2d38407fe6418dd9f0
+video_id: DxZTh2viCq4
+sha256: 1952be7fa752ae1d6616cd1cab56a76ffb0954f7f8db09e7ba03852f5581a7eb
 uploaded: 2026-12-19
+previous: KDNc7J_9IbA
 ---
 Width, angle and tip offset on the sample plate. Recorded in CamCraft v0.32.0.
 
