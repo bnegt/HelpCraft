@@ -5,3 +5,4 @@ tests/test-results/
 tests/playwright-report/
 .env
 __pycache__/
+.venv/
