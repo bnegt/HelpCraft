@@ -3,6 +3,9 @@ title: CamCraft Deep Dive: Bore, every setting explained
 thumb_title: Bore
 thumb_sub: Rings, helical and entry
 playlist: CamCraft help
+video_id: mQRMj4k5mEs
+sha256: 373fafee8b63a93ef0b07670677c856c806b34709165cc427b32d0f6ccb6064c
+uploaded: 2027-01-01
 ---
 Every setting of CamCraft's Bore operation, finishing the wall of the M8 hole on the sample plate with a Ø6 end mill: detecting the hole, the heights, Rings against Helical, why a steep helix is refused and how the helix pitch fixes it, and the entry settings. Recorded in CamCraft v0.34.0.
 

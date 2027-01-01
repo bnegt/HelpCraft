@@ -47,8 +47,8 @@ Three standalone episodes recorded in CamCraft v0.32.0 on the [sample plate](../
 | 9 · 2D Chamfer | [9-chamfer.md](9-chamfer.md) | 2:08 | [Watch Chamfer](https://youtu.be/DxZTh2viCq4) |
 | 10 · Circular | [10-circular.md](10-circular.md) | 2:18 | [Watch Circular](https://youtu.be/RVlGtD11Fa0) |
 | 11 · Thread | [11-thread.md](11-thread.md) | 2:35 | [Watch Thread](https://youtu.be/6-W_jEZyjWg) |
-| 18 · Drill | [18-drill.md](18-drill.md) | 2:39 | recorded in v0.34.0, upload pending |
-| 19 · Bore | [19-bore.md](19-bore.md) | 3:03 | recorded in v0.34.0, upload pending |
+| 18 · Drill | [18-drill.md](18-drill.md) | 2:39 | [youtu.be/p_90qSvMTwo](https://youtu.be/p_90qSvMTwo) (private, v0.34.0) |
+| 19 · Bore | [19-bore.md](19-bore.md) | 3:03 | [youtu.be/mQRMj4k5mEs](https://youtu.be/mQRMj4k5mEs) (private, v0.34.0) |
 
 Circular prepares the pilot hole used in Thread. Drill and Bore work on the same M8 hole: Drill makes it with the Ø6.8 tap drill, Bore finishes its wall with the Ø6 end mill. The videos require a YouTube account with access.
 
