@@ -15,6 +15,8 @@ CamCraft 2D operations, what each is for, on one test plate (`fixtures/ops-plate
 [part 1](docs/help/ops-2d-a.mp4) (4:36) Face, Contour, Pocket, Slot, Trace, Adaptive, Offset (`tests/help-ops-2d-a.spec.ts`) ·
 [part 2](docs/help/ops-2d-b.mp4) (5:09) Engrave, Chamfer, Circular, Thread, Trochoid, Undercut, V-Carve (`tests/help-ops-2d-b.spec.ts`).
 
+[CamCraft 2D operation deep dives](docs/manus/camcraft/deepdive/README.md) cover Chamfer, Circular and Thread on the sample plate.
+
 PCBCraft manuses: [build the RampsTerminalHat](docs/manus/pcbcraft/README.md) in four multi-step manuses
 (board outline → schematic and nets → placement, routing and pours → fabrication outputs), checked through PCBCraft's MCP.
 
