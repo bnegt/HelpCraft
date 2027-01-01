@@ -2,7 +2,9 @@
 
 **Title** — CamCraft Deep Dive: Drill, every setting explained
 
-**Runtime** — about 2:10
+**Runtime** — 2:39 (the recorded movie)
+
+- [Movie](../../../help/deepdive-drill.mp4) · [Recording spec](../../../../tests/deepdive-drill.spec.ts) · narration: [`script.json`](../../../../tests/fixtures/voice/deepdive-drill/script.json) (Kokoro am_eric)
 
 **Demo** — Use the [2D sample plate](../../../../tests/fixtures/ops-plate.obj), box stock fitted with zero margin on every side (120 × 80 × 20 mm) and the **DR-0680** drill (Ø6.8, the tap drill for M8) from the tool library. The hole is the M8 hole at X 40, Y −20: Ø6.9, blind, floor at Z 6. The settings were checked in CamCraft v0.34.0. Use the latest stable build for filming.
 
@@ -40,6 +42,6 @@
 
 ## 2:00 · Before the thread
 
-**On screen.** Select **Drill1** in the browser (up to date, no warnings). Open **Simulate** and play the plunges in the box stock. End on the drilled hole.
+**On screen.** A popup: when to change what. The movie does not simulate: in the browser build, Simulate plays the moves over uncut stock and says so in a message.
 
 **Narration.** "Check the plunges in simulation. This drilled hole is ready for the thread mill, or for a Bore operation that finishes its wall to size."

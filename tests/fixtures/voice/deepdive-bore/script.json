@@ -1,0 +1,72 @@
+{
+  "engine": "kokoro",
+  "voice": "am_eric",
+  "speed": 1,
+  "prompt": "Speak in natural, conversational English like a calm machinist showing a colleague around the software. Keep the delivery relaxed and unhurried. Give the setting names and the measurements a little emphasis. Avoid a promotional or announcer tone. Read the script exactly.",
+  "lines": [
+    [
+      "intro",
+      "This is a deep dive into Bore in CamCraft: every setting on its page, what it changes, and when to use it."
+    ],
+    [
+      "scale",
+      "First, I press Control and equals. The interface scales to a hundred and twenty-five percent, so the Properties pane is easier to read."
+    ],
+    [
+      "what",
+      "Bore mills a hole to its finished size with an end mill: the tool circles the wall and works its way down. It's how you get an exact diameter without a boring bar for every size. The page has five sections: the tool, the holes, the heights, the passes, and the entry."
+    ],
+    [
+      "tool",
+      "Bore chose the six millimeter end mill, at twelve hundred millimeters a minute, with climb milling."
+    ],
+    [
+      "geometry",
+      "As with Drill, Detect holes reads the holes from the model, so I set Source to the model first, apply, and detect."
+    ],
+    [
+      "detected",
+      "It finds the M8 hole: six point nine millimeters, down to Z six. Bore wants one finished wall per hole: a stepped hole is refused by name when you generate."
+    ],
+    [
+      "heights",
+      "The heights work as in Drill: the clearance plane for travel, and the R plane where the feed starts, here right at the top of the part. Stepdown is the depth of each level."
+    ],
+    [
+      "passes",
+      "Passes. Strategy is Rings or Helical. Stock to leave keeps material on the wall for a finishing pass, and Tolerance is how closely the path follows the wall."
+    ],
+    [
+      "rings",
+      "Rings cuts one level at a time: down five millimeters, around the wall, and down again. Three levels, three plunges, about six seconds."
+    ],
+    [
+      "helical",
+      "Now Helical, which spirals down the wall in one continuous cut."
+    ],
+    [
+      "failed",
+      "But in a hole this small, a five millimeter pitch is far too steep. CamCraft stops and says so: keep the helix under fifteen degrees, with a pitch of point seven five seven millimeters or less."
+    ],
+    [
+      "pitch",
+      "With Helical, Stepdown becomes Helix pitch. I'll set it to point seven five, and generate again."
+    ],
+    [
+      "helical-result",
+      "Now the helix works: no plunges, one smooth spiral, and a shorter cycle, about four seconds."
+    ],
+    [
+      "entry",
+      "Entry and exit decide how the tool gets into the hole: Plunge, Ramp, or Helix. Linking sets how it moves between levels and passes, and the entry feeds slow the tool down while it enters."
+    ],
+    [
+      "summary",
+      "So, for every bore: drill or mill a pilot first, detect the hole from the model, and pick the strategy. Rings works in any hole. Helical is smoother, once the pitch is gentle enough. And leave stock on the wall if a finishing pass follows."
+    ],
+    [
+      "outro",
+      "Thanks for watching."
+    ]
+  ]
+}

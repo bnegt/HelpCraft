@@ -11,6 +11,17 @@ const RAW = { raw: true };
 export const point = (x: number, y: number): XY => ({ x, y });
 /** The CamCraft version being recorded: the build's slug in BASE_URL (…/v0.32.0/), as the movie's caption shows it. */
 export const version = () => process.env.BASE_URL?.match(/\/(v\d+\.\d+\.\d+)\/?$/)?.[1] ?? "main";
+/** What differs between CamCraft versions: the setup behind the card, Generate, and the ribbon group. */
+export interface DeepDiveBuild {
+  setUp?: (page: Page) => Promise<void>;
+  /** Generate in the Properties pane, at 125 %. */
+  generateAt?: XY;
+  /** The ribbon group named in the first caption ("2D", "Drill"). */
+  group?: string;
+  /** Run after Ctrl + =, before the first chapter: to frame the feature. */
+  after125?: (page: Page) => Promise<void>;
+}
+
 export const whatWhen = (what: string, when: string) => `${what}<br><i>When:</i> ${when}`;
 
 /**
@@ -18,7 +29,10 @@ export const whatWhen = (what: string, when: string) => `${what}<br><i>When:</i>
  * fixtures/voice, scripts/voice-clips.cjs) the movie is narrated: the clips "intro", "scale" and "what"
  * play on the card, on the scale step and on the ribbon click; `say(id)` plays the others.
  */
-export async function beginDeepDive(page: Page, name: string, title: string, ribbon: XY, chapters = 7, voice?: string) {
+export async function beginDeepDive(page: Page, name: string, title: string, ribbon: XY, chapters = 7, voice?: string,
+  build: DeepDiveBuild = {}) {
+  const doSetUp = build.setUp ?? setUp;
+  const generateAt = build.generateAt ?? props125.generate;
   const out = fs.existsSync("/out") ? "/out/help" : path.join(__dirname, "..", "test-results", "help");
   fs.mkdirSync(out, { recursive: true });
   const mv = Movie.start(page);
@@ -28,13 +42,14 @@ export async function beginDeepDive(page: Page, name: string, title: string, rib
   await mv.install();
   await page.mouse.move(720, 450);
   await mv.intro(`Deep dive: ${title}`, `Every setting of ${title}: what it changes, and when to use it`,
-    4_000, () => setUp(page), voice && "intro");
+    4_000, () => doSetUp(page), voice && "intro");
 
   if (voice) await say("scale");
   await mv.caption("Press <b>Ctrl</b> + <b>=</b> for a larger Properties pane",
     `CamCraft ${version()} · 125 % interface scale`, 2_500);
   await page.keyboard.press("Control+Equal");
   await settle(page, 1_000);
+  if (build.after125) await build.after125(page);
   await mv.hush();
 
   const popup = (heading: string, rows: [string, string][]) =>
@@ -48,7 +63,7 @@ export async function beginDeepDive(page: Page, name: string, title: string, rib
   const generate = async (label: string, caption: string, sub = "", voice?: string) => {
     await mv.caption("Click <b>Generate</b>", "", 700);
     // Gather the raw UI immediately after each Generate for review.
-    await mv.go(props125.generate, RAW);
+    await mv.go(generateAt, RAW);
     await settle(page, 2_500);
     await page.screenshot({ path: path.join(out, `${name}-${label}.png`) });
     if (voice) await say(voice);
@@ -84,7 +99,7 @@ export async function beginDeepDive(page: Page, name: string, title: string, rib
 
   await step(1, `${title} and the top of its page`);
   if (voice) await say("what");
-  await mv.caption(`<b>2D</b> → <b>${title}</b>`, "", 900);
+  await mv.caption(`<b>${build.group ?? "2D"}</b> → <b>${title}</b>`, "", 900);
   await mv.go(ribbon, RAW);
   const hush = (ms = 0) => mv.hush(ms);
   return { go, type, step, popup, caption, generate, top, heights, feeds, finish, say, hush };

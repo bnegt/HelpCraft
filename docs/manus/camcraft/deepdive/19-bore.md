@@ -2,7 +2,9 @@
 
 **Title** — CamCraft Deep Dive: Bore, every setting explained
 
-**Runtime** — about 2:20
+**Runtime** — 3:03 (the recorded movie)
+
+- [Movie](../../../help/deepdive-bore.mp4) · [Recording spec](../../../../tests/deepdive-bore.spec.ts) · narration: [`script.json`](../../../../tests/fixtures/voice/deepdive-bore/script.json) (Kokoro am_eric)
 
 **Demo** — Use the [2D sample plate](../../../../tests/fixtures/ops-plate.obj), box stock fitted with zero margin on every side (120 × 80 × 20 mm) and the **EM-0600-4FL** flat end mill (Ø6). Bore finishes the wall of the M8 hole at X 40, Y −20 (Ø6.9, blind, floor at Z 6), after [Drill](18-drill.md). The settings were checked in CamCraft v0.34.0. Use the latest stable build for filming.
 
@@ -40,6 +42,6 @@
 
 ## 2:05 · Finish
 
-**On screen.** Select **Bore1** in the browser (up to date, no warnings). Simulate it after Drill1 and end on the finished wall.
+**On screen.** A popup: when to change what (pilot, Rings, Helical, stock to leave). The movie does not simulate (see [Drill](18-drill.md)).
 
 **Narration.** "Check the finished wall in simulation. Drill first, then Bore, and the hole comes out at its exact size."

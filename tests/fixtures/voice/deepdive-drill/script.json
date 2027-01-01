@@ -1,0 +1,64 @@
+{
+  "engine": "kokoro",
+  "voice": "am_eric",
+  "speed": 1,
+  "prompt": "Speak in natural, conversational English like a calm machinist showing a colleague around the software. Keep the delivery relaxed and unhurried. Give the setting names and the measurements a little emphasis. Avoid a promotional or announcer tone. Read the script exactly.",
+  "lines": [
+    [
+      "intro",
+      "This is a deep dive into Drill in CamCraft: every setting on its page, what it changes, and when to use it."
+    ],
+    [
+      "scale",
+      "First, I press Control and equals. The interface scales to a hundred and twenty-five percent, so the Properties pane is easier to read."
+    ],
+    [
+      "what",
+      "Drill makes holes with a canned cycle: the tool goes to each hole, feeds down, and comes back up. Its page folds into four sections: the tool, the holes, the heights, and the cycle."
+    ],
+    [
+      "tool",
+      "The Tool section. Drill chose the six point eight millimeter drill, the tap drill for M8. The feed and spindle speed come from its cutting data: six hundred and thirty millimeters a minute, at six thousand six hundred rpm. State the workpiece material, and CamCraft suggests them for you."
+    ],
+    [
+      "detect-fail",
+      "Geometry decides which holes get drilled. Detect holes reads them from the model. But Source is still the stock, so it finds nothing, and the message tells you why."
+    ],
+    [
+      "source",
+      "So I set Source to the model, apply, and detect again."
+    ],
+    [
+      "detected",
+      "Now it finds the M8 hole: X forty, Y minus twenty, six point nine millimeters, from Z twenty down to a floor at Z six. It's a blind hole, so the drill tip stops at the floor. Pick holes adds or removes holes by clicking them."
+    ],
+    [
+      "heights",
+      "Heights. Clearance Z is where the drill travels between holes. The R plane is where the feed starts, two millimeters above the top. Override the hole floors drills to a depth you type. And Break-through takes a drill past the bottom of a through hole, so the point clears the material."
+    ],
+    [
+      "passes",
+      "Passes holds the cycle. Auto chooses one from the tool and the depth; here it picks Peck. The list also has spot drilling, tapping, reaming, and boring cycles."
+    ],
+    [
+      "auto",
+      "With the automatic peck depth, this hole is drilled in one plunge: four moves, about two seconds."
+    ],
+    [
+      "peck",
+      "Now I'll set Peck depth to four millimeters, and generate again."
+    ],
+    [
+      "peck-result",
+      "The drill now backs out every four millimeters to clear the chips: four plunges for the same hole. Dwell at bottom pauses at the floor, for a clean bottom."
+    ],
+    [
+      "summary",
+      "So, for every drilled hole: detect the holes from the model, check the floor and the R plane, and choose a peck depth that clears the chips in deep holes. The drilled hole is then ready for a thread mill, or for Bore."
+    ],
+    [
+      "outro",
+      "Thanks for watching."
+    ]
+  ]
+}
